@@ -28,7 +28,7 @@ A cent is one hundredth of a semitone. The 95th percentile means 95% of trials w
 
 ## Browser check
 
-The localhost app passed 104 checks in the T3 browser. To repeat, open a disposable browser profile with no existing progress, start the app, open and close Progress and run [tests/browser.js](tests/browser.js) as a developer console snippet. It changes practice settings and creates simulated guitar results in that profile. The script replaces the media API before pressing Start, feeds a generated stereo stream and returns a list of passes or the failing state. Reload afterward and open Progress. The simulated note sessions should show 80% then 100%, with 90% overall and a suggestion to try intervals from C. Discard the temporary profile afterward.
+The localhost app passed 110 checks in the T3 browser. To repeat, open a disposable browser profile with no existing progress, start the app, open and close Progress and run [tests/browser.js](tests/browser.js) as a developer console snippet. It changes practice settings and creates simulated guitar results in that profile. The script replaces the media API before pressing Start, feeds a generated stereo stream and returns a list of passes or the failing state. Reload afterward and open Progress. The simulated note sessions should show 80% then 100%, with 90% overall and a suggestion to try intervals from C. Discard the temporary profile afterward.
 
 The browser run exercised the real worklet and worker, silent fret clicks, wrong notes, hints, repeated notes, all four trainers, completion, invalid chord input and transposition. Simulated conditions included denied access, no sound, audio only on channel 2, quiet calibration, unplug and restart. Separate keyboard checks used H, the arrows, Enter and trainer keys. The layout was viewed at desktop and narrow widths. The custom menus were tested with the keyboard, scale search and selections inside dialogs. The drill tests play all 29 scales forward and backward in each key and check all 21 parent-scale rotations.
 
@@ -45,6 +45,8 @@ Run [the offline amp check](tests/amp-browser.js) as a browser console snippet o
 The output was identical in both ears. Channel 1 alone, a mono source and zero volume all produced silence. A separate browser check intercepted physical outputs and measured generated signals on the live graph. It checked opt-in playback, dry scoring, device changes, reconnect, mute and switching to microphone mode. There is no hardware latency result yet.
 
 ## Linux desktop
+
+With Sessions off, the generated guitar scored six notes through a five-note goal without a summary or a break in the amp. Switching back on showed 1 / 5. The desktop app remembered the switch on relaunch. Unit tests also cover scale and chord order across three consecutive groups and saved results in all four trainers.
 
 `npm run test:desktop` builds the package and installs it in a temporary profile. It needs Xvfb (a virtual display), xauth, D-Bus and the desktop runtime. The test launches the menu entry twice, quits, then runs the installed GTK window with a generated USB input. It checks progress import, silent fret clicks, the tuner, trainer changes, completion, extra notes, Play again, mute, stop and closing during playback. It reinstalls the app and checks that the saved round and settings survived while the input stayed off.
 

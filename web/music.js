@@ -70,7 +70,7 @@ const chords = {
 export const defaults = {
   mode: 'Interval', root: 0, intervals: [3, 4, 5, 7, 10], scale: 'Major',
   order: 'Forward', progression: 'Am7 D7 Gmaj7 Cmaj7', transpose: 0,
-  tuning: 'E standard', goal: 10, board: true, showRoots: true
+  tuning: 'E standard', goal: 10, sessions: false, board: true, showRoots: true
 }
 export function parseChords(text, transpose = 0) {
   const items = text.trim().replaceAll('♭', 'b').replaceAll('♯', '#').split(/[\s,|]+/)
@@ -113,6 +113,15 @@ export class Drill {
 
   get complete() { return this.score >= this.config.goal }
   get target() { return (this.root + this.interval) % 12 }
+
+  // Progress counts fixed-size groups even when the player never pauses.
+  // Continue the sequence from its last note, including shuffled degrees.
+  continueIfNeeded() {
+    if (this.config.sessions || !this.complete) return false
+    this.score = 0
+    this.next()
+    return true
+  }
 
   next(first = false) {
     const c = this.config

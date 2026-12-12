@@ -17,6 +17,7 @@ window.desktopResult = 'running'
   if (window.reopen) {
     check(history().some(s => s.done && s.trials.length === 5), 'Saved round missing on relaunch')
     check($('goal').value === '5', 'Goal missing on relaunch')
+    check($('sessions').getAttribute('aria-checked') === 'true' && !$('session').hidden, 'Session choice missing on relaunch')
     return
   }
   check(!history().length, 'Expected a new test profile')
@@ -29,6 +30,8 @@ window.desktopResult = 'running'
   $('historyFile').files = copy.files
   $('historyFile').dispatchEvent(new Event('change'))
   await until(() => $('transferStatus').textContent === 'Added 1 session.', 'Import browser history')
+  check($('session').hidden && $('goalRow').hidden, 'Expected continuous play by default')
+  click('settingsSessions')
   click('goalPicker')
   document.querySelector('#choicesList [data-value="5"]').click()
   $('optionsDialog').close()
@@ -55,6 +58,14 @@ window.desktopResult = 'running'
   check(localStorage.getItem(key) === saved && history().at(-1).trials.every(t => t.source === 'manual'), 'Incorrect scoring')
   click('again')
   check(connected() && $('score').textContent === '0 / 5','Play again')
+  click('sessions')
+  check($('session').hidden && $('goalRow').hidden, 'Counters visible with sessions off')
+  const lastId = history().at(-1).id
+  await until(() => history().at(-1).id !== lastId && history().at(-1).done, 'Continuous group missing')
+  check(connected() && $('again').hidden && $('sessionSummary').hidden, 'Continuous practice paused')
+  await until(() => !history().at(-1).done, 'Sixth note did not score')
+  click('sessions')
+  check(connected() && !$('session').hidden && $('score').textContent === '1 / 5','Lost position on toggle')
   click('playAmp')
   check($('ampState').textContent === 'Off' && document.body.classList.contains('live'),'Mute')
   click('listen')

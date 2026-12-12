@@ -41,9 +41,10 @@
         <span id="noteInfo"><i data-icon="shuffle"></i>Random notes · Any octave</span>
       </div>
       <div class="progress">
-        <button id="session" title="Set session length">Session <b id="score"></b><span id="segments"></span></button>
+        <button class="sessionSwitch" id="sessions" role="switch" aria-checked="false">Sessions<span aria-hidden="true"></span></button>
+        <button id="session" hidden title="Set session length"><b id="score"></b><span id="segments"></span></button>
         <button id="returnFree" hidden title="Restore your free practice settings">Free practice</button>
-        <button id="reset" class="square" title="Restart session" aria-label="Restart session"><i data-icon="reset"></i></button>
+        <button id="reset" class="square" title="Restart drill" aria-label="Restart drill"><i data-icon="reset"></i></button>
       </div>
     </section>
     <section class="practice" aria-label="Practice">
@@ -167,10 +168,14 @@
   <dialog id="optionsDialog" aria-labelledby="settingsHeading">
     <div class="dialogTop"><h2 id="settingsHeading">Practice settings</h2><button data-close aria-label="Close" class="square"><i data-icon="close"></i></button></div>
     <div class="stack">
-      <label>Session length<select id="goal" aria-label="Session length"></select></label>
+      <div>
+        <button class="sessionSwitch" id="settingsSessions" role="switch" aria-checked="false" aria-describedby="sessionHelp">Sessions<span aria-hidden="true"></span></button>
+        <p id="sessionHelp"></p>
+      </div>
+      <label id="goalRow" hidden>Session length<select id="goal" aria-label="Session length"></select></label>
       <label><input id="showRoots" type="checkbox"> Mark root notes on the fretboard</label>
       <label><input id="board" type="checkbox"> Show fretboard</label>
-      <p>Changing the drill or session length resets your score. Any octave counts. Sound alone can’t tell which string you played.</p>
+      <p>Any octave counts. Sound alone can’t tell which string you played.</p>
       <button id="setupLink" class="outline"><i data-icon="wave"></i>Audio setup</button>
       <button id="transfer" class="outline"><i data-icon="trend"></i><span>Export progress</span></button>
       <input type="file" hidden id="historyFile" accept=".json,application/json" aria-label="Import progress">

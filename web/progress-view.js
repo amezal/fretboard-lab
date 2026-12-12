@@ -7,7 +7,7 @@ const time = ms => ms === null ? '—' : (ms / 1000).toFixed(1) + ' s'
 const date = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' })
 
 export function progressView(log, launch) {
-  let source = 'live', selected, drill
+  let source = 'live', selected, drill, sessions
   function detail(row) {
     const { skill, history, coverage, roots } = row
     const unit = skill.id === 'notes' ? 'notes' : 'roots'
@@ -65,7 +65,7 @@ export function progressView(log, launch) {
     selected = last?.skill ?? drill.skill.id
     $('nextTitle').textContent = drill.title
     $('nextWhy').textContent = drill.reason
-    $('nextCaption').textContent = (drill.review ? 'Review' : 'Next drill') + ' · 10 notes'
+    $('nextCaption').textContent = (drill.review ? 'Review' : 'Next drill') + (sessions ? ' · 10 notes' : ' · Continuous')
     render()
     $('progressDialog').showModal()
   }
@@ -81,7 +81,8 @@ export function progressView(log, launch) {
   $('progressButton').onclick = $('nextLink').onclick = $('review').onclick = open
   return {
     open,
-    draw(complete, guided) {
+    draw(complete, guided, sessionsEnabled) {
+      sessions = sessionsEnabled
       $('nextLink').textContent = guided && !complete ? 'View progress' : 'Next drill · ' + recommend(log.sessions).title
       $('review').hidden = !complete
       $('returnFree').hidden = !guided

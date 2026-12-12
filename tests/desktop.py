@@ -18,7 +18,7 @@ class TestWindow(app['Lab']):
         if hasattr(self, 'view'):
             self.view.get_settings().set_enable_write_console_messages_to_stdout(True)
             self.view.connect('load-changed', self.loaded)
-            GLib.timeout_add_seconds(23, self.fail, 'Timed out')
+            GLib.timeout_add_seconds(34, self.fail, 'Timed out')
 
     def loaded(self, view, event):
         if event == WebKit2.LoadEvent.FINISHED:

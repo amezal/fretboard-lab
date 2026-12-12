@@ -8,6 +8,8 @@
 
 **Try it in silence.** Click a string at a fret, or move with the arrow keys and press Enter. H toggles a hint. S skips without scoring. F hides the neck. Keys 1–4 change trainer. Press ? for all shortcuts. The top string is the thin high E. Open strings are on the left.
 
+**Sessions** is off by default. Play continuously through all four trainers. Progress still saves in groups of 10 correct notes or your chosen length. Switch **Sessions** on above the fretboard or in **Settings** to see the counter and pause for a summary. Change the length in **Settings**. Switching keeps your place, guitar input and amp. Turning sessions off on the summary screen takes you straight to the next note. The app remembers your choice.
+
 - **Note** asks for a random note. **Interval** asks for a distance above a fixed or random root. Mint dots mark the root. H reveals possible answers in gold.
 - **Scale** steps through one scale. **Changes** follows the notes of each chord. Try `Am7 D7 Gmaj7 Cmaj7`. Change the key with Transpose. Both trainers can run forward, backward or shuffled.
 - Any octave counts. A pitch cannot prove a string or fret. Note labels use one spelling per pitch, so C♯ also means D♭. Settings, including your last progression, stay in local browser storage. Session scores reset when you reload or change the exercise.
@@ -58,7 +60,7 @@ This path targets a stereo USB interface at 48 kHz. Exclusive mode currently req
 
 ## What to practice next
 
-Press **P** for Progress. Start the suggested 10-note drill or pick any trainer. Free practice also counts. The Free practice button restores your previous settings, including your own chords. Starting a drill never turns on the microphone.
+Press **P** for Progress. Start the suggested drill or pick any trainer. Suggestions use groups of 10 notes and respect the Sessions switch. Free practice also counts. The Free practice button restores your previous settings, including your own chords. Starting a drill never turns on the microphone.
 
 | Skill | Suggested work | First-try coverage across two rounds |
 | --- | --- | --- |

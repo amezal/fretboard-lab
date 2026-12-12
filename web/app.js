@@ -69,6 +69,7 @@ const input = inputPanel(frame => {
   const correct = drill.accept(frame)
   progress.answer(correct, drill)
   if (correct) {
+    if (drill.continueIfNeeded()) progress.start(drill)
     hint = false
     draw()
   }
@@ -150,6 +151,14 @@ function draw() {
   $('scaleBox').hidden = config.mode !== 'Scale'
   $('orderBox').hidden = !['Changes','Scale'].includes(config.mode)
   $('chords').hidden = config.mode !== 'Changes'
+  for (const button of document.querySelectorAll('.sessionSwitch')) {
+    button.setAttribute('aria-checked', config.sessions)
+    button.title = config.sessions ? 'Turn off sessions to play continuously' : 'Turn on sessions to pause at a note goal'
+  }
+  $('session').hidden = $('goalRow').hidden = !config.sessions
+  $('sessionHelp').textContent = config.sessions
+    ? 'Pause for a summary when you reach your note goal.'
+    : 'Play without breaks. Progress is tracked in groups of ' + config.goal + ' correct answers.'
   $('score').textContent = drill.score + ' / ' + config.goal
   const blocks = Math.min(config.goal, 10)
   $('segments').innerHTML = Array.from({length: blocks}, (_, i) =>
@@ -170,7 +179,7 @@ function draw() {
   $('toggleBoard').setAttribute('aria-label', $('toggleBoard').title)
   prompt()
   board.render(drill, hint)
-  insights.draw(drill.complete, !!freeConfig)
+  insights.draw(drill.complete, !!freeConfig, config.sessions)
 }
 
 function setMode(mode) {
@@ -195,6 +204,15 @@ for (const key of ['board', 'showRoots']) {
   }
 }
 $('toggleBoard').onclick = () => $('board').click()
+$('sessions').onclick = $('settingsSessions').onclick = () => {
+  config.sessions = !config.sessions
+  if (freeConfig) freeConfig.sessions = config.sessions
+  const resume = drill.continueIfNeeded()
+  if (resume) progress.start(drill)
+  save()
+  draw()
+  if (resume) input.newPrompt()
+}
 $('reset').onclick = $('again').onclick = restart
 $('hint').onclick = () => {
   hint = !hint

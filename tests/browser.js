@@ -93,6 +93,11 @@
     document.querySelector('#choicesList [data-value="Locrian"]').click()
     check($('sequence').textContent.includes('♭5'), 'Locrian spelling')
     click('settings')
+    check($('session').hidden && $('goalRow').hidden && $('settingsSessions').getAttribute('aria-checked') === 'false',
+      'Continuous practice by default')
+    click('settingsSessions')
+    check(!$('goalRow').hidden && !$('session').hidden && $('sessions').getAttribute('aria-checked') === 'true',
+      'Settings enables the counter and length picker')
     click('goalPicker')
     document.querySelector('#choicesList [data-value="20"]').click()
     check($('goal').value === '20' && $('optionsDialog').open, 'Session selector inside dialog')
@@ -151,6 +156,9 @@
     await until(() => score() === 1 && !document.querySelector('.target'), 'Correct G and hint cleared')
     fret(2, 0)
     await until(() => score() === 2, 'Repeated G with fresh attack')
+    click('sessions')
+    click('sessions')
+    check(score() === 2 && $('score').textContent === '2 / 5', 'Switching keeps the current count')
     check(calls === 0, 'Manual path never asked for audio')
     const trial = history().at(-1).trials
     check(trial.length === 2 && trial[0].helpedFirst && trial.every(t => t.source === 'manual'),
@@ -295,8 +303,12 @@
     const beforeDrill = calls
     click('startDrill')
     check(prompt().includes('Find') && $('goal').value === '10' && calls === beforeDrill, 'Suggested drill starts with no new mic request')
+    click('sessions')
     click('returnFree')
     check(prompt().includes('Cm') && $('goal').value === '5', 'Original free exercise restored')
+    check($('session').hidden && $('goalRow').hidden && !JSON.parse(localStorage.getItem('lab.v1')).sessions,
+      'Session choice applies to suggested and free drills')
+    click('sessions')
 
     // Control the note picker only for two reproducible rounds. No app
     // results or history are injected. Every tone goes through the graph.
@@ -347,6 +359,11 @@
     check(row.innerText.includes('90%') && row.innerText.includes('Mastered'), 'Two guitar rounds and first-try rate')
     check([...$('trend').querySelectorAll('b')].map(b => b.textContent).join(',') === '80%,100%', 'Session history')
     check($('coverage').querySelectorAll('.hit').length >= 6, 'Root coverage')
+    close()
+    click('sessions')
+    check($('again').hidden && !prompt().includes('complete') && $('session').hidden, 'Turn off sessions from a completed round')
+    click('progressButton')
+    check($('nextCaption').textContent.includes('Continuous'), 'Suggestions respect continuous play')
     close()
     return results
   } catch (err) {

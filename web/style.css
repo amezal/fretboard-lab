@@ -51,6 +51,12 @@ nav button[aria-pressed=true]::after { content:""; position:absolute; inset:auto
 option { background:#222728; color:var(--ink) }
 #noteInfo { min-height:42px }
 .progress { gap:12px }
+.sessionSwitch { min-height:40px; gap:10px; color:var(--muted); font-size:14px; font-weight:500 }
+.sessionSwitch span { width:36px; height:21px; padding:3px; border-radius:14px; background:#444d4f; transition:background .15s }
+.sessionSwitch span::before { content:''; display:block; width:15px; height:15px; border-radius:50%; background:var(--ink); transition:transform .15s }
+.sessionSwitch[aria-checked=true] span { background:var(--mint) }
+.sessionSwitch[aria-checked=true] span::before { background:#112a21; transform:translateX(15px) }
+#settingsSessions { width:100%; justify-content:space-between; color:var(--ink); font-size:15px; font-weight:600 }
 #session { gap:11px; height:40px; color:var(--muted); font-size:14px; font-weight:500; font-variant-numeric:tabular-nums; white-space:nowrap }
 #session b { font-weight:650; color:var(--ink) }
 #segments { display:flex; gap:4px; margin-left:4px }
@@ -212,8 +218,9 @@ output { font-variant-numeric:tabular-nums; color:var(--muted) }
   .brand { font-size:20px }
   .brand img { width:27px }
   .options { gap:8px }
-  .progress { margin:0; width:100%; justify-content:space-between }
-  #segments i { width:clamp(8px,3vw,16px) }
+  .progress { margin:0; width:100%; gap:10px; flex-wrap:wrap }
+  #reset { margin-left:auto }
+  #segments i { width:clamp(6px,1.6vw,10px) }
   .practice,.sound { padding-inline:16px; border-radius:15px }
   .task { display:grid; gap:17px; padding:21px 0 }
   h1 { font-size:clamp(27px,7.9vw,42px) }
@@ -237,5 +244,8 @@ output { font-variant-numeric:tabular-nums; color:var(--muted) }
   .foot button,.foot span { gap:4px }
   #message { font-size:13px }
   dialog { padding:20px }
+}
+@media(max-width:520px) {
+  #segments { display:none }
 }
 @media(prefers-reduced-motion:reduce) { * { transition:none!important } }

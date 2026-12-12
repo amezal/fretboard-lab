@@ -22,6 +22,34 @@ function setup(config = {}, storage = memory()) {
 }
 const [notes, fixed, mixed, scales, changes] = skills
 
+test('continuous practice preserves targets and history across group boundaries', () => {
+  for (const mode of ['Note','Interval','Scale','Changes']) {
+    const { log, drill, play, storage } = setup({ mode, sessions:false })
+    const unbroken = new Drill({ ...drill.config, goal:50 })
+    log.input('live')
+    let previousRoot
+    for (let i=0; i<16; i++) {
+      if (mode === 'Note') assert.notEqual(drill.root,previousRoot)
+      else assert.deepEqual([drill.target,drill.step,drill.chordIndex],
+        [unbroken.target,unbroken.step,unbroken.chordIndex])
+      previousRoot = drill.root
+      unbroken.accept({event:true,midi:48 + unbroken.target})
+      play(true)
+      if (drill.continueIfNeeded()) log.start(drill)
+      assert.equal(drill.score, (i + 1) % 5)
+    }
+    const results = new Progress(storage).sessions
+    assert.deepEqual(results.map(s => [s.done,s.trials.length]),[[true,5],[true,5],[true,5],[false,1]])
+    drill.config.sessions = true
+    for (let i=0; i<4; i++) play(true)
+    assert.equal(drill.continueIfNeeded(),false)
+    assert.equal(drill.complete,true)
+    drill.config.sessions = false
+    assert.equal(drill.continueIfNeeded(),true)
+    assert.equal(drill.continueIfNeeded(),false)
+  }
+})
+
 test('one prompt, one first attempt, one hint, and no inflated accuracy on retries', () => {
   const { log, play, storage, drill } = setup()
   log.input('live')
