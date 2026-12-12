@@ -1,7 +1,22 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { usbCards, findPorts } from '../scripts/linux.js'
+import { usbCards, findPorts, driverError } from '../scripts/linux.js'
+import { constants } from 'node:os'
 import { NoteGate } from '../web/tracker.js'
+
+test('exclusive failures name the right side and suggest a specific next step', () => {
+  const report = (step, code, period=128) =>
+    driverError('failure ' + step + ' ' + constants.errno[code],period)
+  assert.match(report('open-output','EBUSY'),/output is in use.*Linux shared/)
+  assert.match(report('open-input','EACCES'),/denied access.*input/)
+  assert.match(report('setup-input','EINVAL'),/input rejected.*128 frames/)
+  assert.match(report('read','EPIPE'),/input broke up.*256 frames/)
+  assert.match(report('write','EPIPE',256),/output broke up.*Linux shared/)
+  assert.match(report('read','EIO'),/input failed \(read, EIO\)/)
+  assert.match(report('reset-output','ENODEV'),/output is missing.*Reconnect/)
+  assert.equal(driverError('failure other invalid',128),undefined)
+  assert.equal(driverError('[128,0,0,0,0]',128),undefined)
+})
 
 test('USB routes need both directions and a real channel 2 on the same interface', () => {
   const cards = usbCards('01-00: USB Audio : USB Audio : playback 1 : capture 1\n02-00: USB Audio : capture 1\n03-00: Built in : playback 1 : capture 1',

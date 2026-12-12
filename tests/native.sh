@@ -6,7 +6,10 @@ bash scripts/native.sh
 node --test tests/local-stream.js
 cc -O2 -Wall -Werror tests/null-pcm.c -lasound -lm -o .cache/test-null
 echo "pcm.null { type null }" > .cache/test-null.conf
-ALSA_CONFIG_PATH="$PWD/.cache/test-null.conf" .cache/test-null
+null_result=$(ALSA_CONFIG_PATH="$PWD/.cache/test-null.conf" .cache/test-null)
+# Repeated simulated overruns must identify capture (Linux EPIPE = 32).
+grep -qx 'failure read 32' <<<"$null_result"
+grep -v '^failure ' <<<"$null_result"
 if ! test -e .cache/with-pipewire; then
   echo 'The graph test requires PipeWire development headers.' >&2
   exit 1

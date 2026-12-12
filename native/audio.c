@@ -66,48 +66,98 @@ static void process(const float *in, float *out, unsigned n) {
     }
 }
 
+// Report the failing operation only after audio has stopped. Keep the errno
+// even when the helper exits before the browser has sent its first controls.
+static int failure(const char *step, int err) {
+    printf("failure %s %d\n",step,-err);
+    fflush(stdout);
+    return 3;
+}
+
 static int configure(snd_pcm_t *pcm, unsigned period) {
     snd_pcm_hw_params_t *hw;
     snd_pcm_hw_params_alloca(&hw);
-    snd_pcm_uframes_t size = period;
-    if (snd_pcm_hw_params_any(pcm,hw) < 0 ||
-        snd_pcm_hw_params_set_access(pcm,hw,SND_PCM_ACCESS_RW_INTERLEAVED) < 0 ||
-        snd_pcm_hw_params_set_format(pcm,hw,SND_PCM_FORMAT_S16_LE) < 0 ||
-        snd_pcm_hw_params_set_channels(pcm,hw,2) < 0 ||
-        snd_pcm_hw_params_set_rate(pcm,hw,RATE,0) < 0 ||
-        snd_pcm_hw_params_set_period_size(pcm,hw,size,0) < 0 ||
-        snd_pcm_hw_params_set_buffer_size(pcm,hw,size * 3) < 0 ||
-        snd_pcm_hw_params(pcm,hw) < 0) return -1;
+    int input = snd_pcm_stream(pcm) == SND_PCM_STREAM_CAPTURE;
+    // Keep spare input space for late wakeups. Read each period as soon
+    // as it arrives, without waiting for the extra space to fill.
+    unsigned capacity = period * (input ? 6 : 3);
+    int err;
+    if ((err = snd_pcm_hw_params_any(pcm,hw)) < 0 ||
+        (err = snd_pcm_hw_params_set_access(pcm,hw,SND_PCM_ACCESS_RW_INTERLEAVED)) < 0 ||
+        (err = snd_pcm_hw_params_set_format(pcm,hw,SND_PCM_FORMAT_S16_LE)) < 0 ||
+        (err = snd_pcm_hw_params_set_channels(pcm,hw,2)) < 0 ||
+        (err = snd_pcm_hw_params_set_rate(pcm,hw,RATE,0)) < 0 ||
+        (err = snd_pcm_hw_params_set_period_size(pcm,hw,period,0)) < 0 ||
+        (err = snd_pcm_hw_params_set_buffer_size(pcm,hw,capacity)) < 0 ||
+        (err = snd_pcm_hw_params(pcm,hw)) < 0) return err;
     snd_pcm_sw_params_t *sw;
     snd_pcm_sw_params_alloca(&sw);
-    if (snd_pcm_sw_params_current(pcm,sw) < 0 ||
-        snd_pcm_sw_params_set_avail_min(pcm,sw,period) < 0 ||
-        snd_pcm_sw_params_set_start_threshold(pcm,sw,period*2) < 0 ||
-        snd_pcm_sw_params(pcm,sw) < 0) return -1;
+    // ALSA compares the first read's size to the capture threshold. Waiting
+    // for two periods on a one-period read can leave capture stopped.
+    unsigned threshold = input ? 1 : period * 2;
+    if ((err = snd_pcm_sw_params_current(pcm,sw)) < 0 ||
+        (err = snd_pcm_sw_params_set_avail_min(pcm,sw,period)) < 0 ||
+        (err = snd_pcm_sw_params_set_start_threshold(pcm,sw,threshold)) < 0 ||
+        (err = snd_pcm_sw_params(pcm,sw)) < 0) return err;
     return snd_pcm_nonblock(pcm,0);
+}
+
+static int transfer(snd_pcm_t *pcm, int16_t *samples, unsigned count, int capture) {
+    while (count) {
+        snd_pcm_sframes_t n = capture ? snd_pcm_readi(pcm,samples,count)
+                                      : snd_pcm_writei(pcm,samples,count);
+        if (n == -EINTR) continue;
+        if (n == -EAGAIN || n == 0) {
+            int ready = snd_pcm_wait(pcm,500);
+            if (ready > 0 || ready == -EINTR) continue;
+            return ready ? ready : -ETIMEDOUT;
+        }
+        if (n < 0) return n;
+        samples += 2*n;
+        count -= n;
+    }
+    return 0;
+}
+
+static int stream(snd_pcm_t *capture, snd_pcm_t *playback, unsigned period) {
+    int16_t samples[2 * 256];
+    float in[256] = {0}, out[256];
+    unsigned recoveries = 0, stable = 0;
+    for (;;) {
+        int err = transfer(capture,samples,period,1);
+        const char *step = "read";
+        if (!err) {
+            for (unsigned i=0; i<period; i++) in[i] = samples[2*i+1] / 32768.f;
+            process(in,out,period);
+            for (unsigned i=0; i<period; i++) samples[2*i] = samples[2*i+1] = (int16_t)(out[i]*32767);
+            step = "write";
+            err = transfer(playback,samples,period,0);
+        }
+        if (!err) {
+            if ((stable += period) >= RATE) recoveries = stable = 0;
+            continue;
+        }
+        if (err != -EPIPE || ++recoveries > 2) return failure(step,err);
+        // Discard stale audio on both sides after a missed deadline. Never
+        // reopen a device or change the route. Stop on repeated dropouts.
+        stable = 0;
+        snd_pcm_drop(playback);
+        snd_pcm_drop(capture);
+        if ((err = snd_pcm_prepare(playback)) < 0) return failure("reset-output",err);
+        if ((err = snd_pcm_prepare(capture)) < 0) return failure("reset-input",err);
+    }
 }
 
 static int exclusive(const char *device, unsigned period) {
     snd_pcm_t *capture = NULL, *playback = NULL;
     // Open output first. If occupied, don't open capture at all.
     int err = snd_pcm_open(&playback,device,SND_PCM_STREAM_PLAYBACK,SND_PCM_NONBLOCK);
-    if (!err) err = snd_pcm_open(&capture,device,SND_PCM_STREAM_CAPTURE,SND_PCM_NONBLOCK);
-    if (err < 0) return err == -EBUSY ? 2 : 3;
-    if (configure(playback,period) || configure(capture,period)) return 4;
-
-    int16_t samples[2 * 256];
-    float in[256], out[256];
-    for (;;) {
-        snd_pcm_sframes_t n = snd_pcm_readi(capture,samples,period);
-        if (n == -EPIPE) return 5;
-        if (n != period) return 3;
-        for (unsigned i=0; i<period; i++) in[i] = samples[2*i+1] / 32768.f;
-        process(in,out,period);
-        for (unsigned i=0; i<period; i++) samples[2*i] = samples[2*i+1] = (int16_t)(out[i]*32767);
-        n = snd_pcm_writei(playback,samples,period);
-        if (n == -EPIPE) return 5;
-        if (n != period) return 3;
-    }
+    if (err < 0) return failure("open-output",err);
+    err = snd_pcm_open(&capture,device,SND_PCM_STREAM_CAPTURE,SND_PCM_NONBLOCK);
+    if (err < 0) return failure("open-input",err);
+    if ((err = configure(playback,period)) < 0) return failure("setup-output",err);
+    if ((err = configure(capture,period)) < 0) return failure("setup-input",err);
+    return stream(capture,playback,period);
 }
 
 #ifdef WITH_PIPEWIRE

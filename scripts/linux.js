@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { execFile, spawn } from 'node:child_process'
-import { promisify } from 'node:util'
+import { getSystemErrorName, promisify } from 'node:util'
 import { createInterface } from 'node:readline'
 import { randomUUID } from 'node:crypto'
 
@@ -9,9 +9,27 @@ const helper = '.cache/usb-audio'
 const simulation = process.env.LAB_AUDIO_TEST === '1'
 const errors = {
   2: 'USB interface busy. Close other audio apps or choose Linux shared.',
-  3: 'USB audio unavailable. Check the cable and selected interface.',
+  3: 'Linux audio stopped. Start again or try another audio mode.',
   4: 'This interface needs stereo, 48 kHz and 16-bit audio. Try Linux shared.',
   5: 'Audio broke up. Try a larger block in Audio setup.'
+}
+
+export function driverError(line, period) {
+  const match = /^failure ((?:open|setup|reset)-(?:input|output)|read|write) ([1-9]\d{0,3})$/.exec(line)
+  if (!match) return
+  const [,step,number] = match
+  const side = step === 'read' || step.endsWith('input') ? 'input' : 'output'
+  const code = getSystemErrorName(-Number(number))
+  const name = 'USB ' + side
+  switch (code) {
+    case 'EBUSY': return name + ' is in use. Close other audio apps or choose Linux shared.'
+    case 'EACCES': case 'EPERM': return 'Linux denied access to the USB ' + side + '. Try Linux shared.'
+    case 'ENODEV': case 'ENOENT': case 'ENXIO': return name + ' is missing. Reconnect the interface and refresh.'
+    case 'EPIPE': return name + ' broke up. ' + (period < 256 ? 'Try 256 frames in Audio setup.' : 'Try Linux shared.')
+    case 'EINVAL':
+      if (step.startsWith('setup-')) return name + ' rejected 48 kHz stereo, 16 bit at ' + period + ' frames. Try Linux shared.'
+  }
+  return name + ' failed (' + step + ', ' + code + '). Try Linux shared.'
 }
 
 const read = path => {
@@ -104,9 +122,17 @@ async function start(res, payload) {
   const session = active = {id,child,res,ping:Date.now(),last:Date.now(),seq:0}
   const fail = error => finish(session,error)
   res.on('close',() => finish(session))
-  child.stdin.on('error',() => fail(errors[3]))
-  child.on('error',() => fail(errors[3]))
-  child.on('exit',code => fail(errors[code] || errors[3]))
+  // A controls write can race an early exit. Let stdout drain before using
+  // the exit code so the actual driver error reaches the practice screen.
+  child.stdin.on('error',error => {
+    if (!['EPIPE','ECONNRESET'].includes(error.code)) fail('USB controls stopped. Start again.')
+  })
+  child.on('error',() => fail('Could not start Linux audio. Run npm run build:linux and refresh.'))
+  child.on('close',(code,signal) => {
+    if (active !== session) return
+    console.warn('Linux audio stopped', route.engine, period, signal || code)
+    fail(errors[code] || errors[3])
+  })
   session.watch = setInterval(() => {
     if (Date.now()-session.ping > 5000 || Date.now()-session.last > 4000) return fail('USB audio stopped. Check the device and try again.')
     if (!simulation && read('/proc/asound/card'+route.card+'/id') !== route.id) fail('USB disconnected. Reconnect before playing.')
@@ -116,7 +142,11 @@ async function start(res, payload) {
   const lines = createInterface({input:child.stdout})
   lines.on('line',line => {
     if (active !== session) return
-    if (line === 'ports' && route.ports) {
+    const error = driverError(line,period)
+    if (error) {
+      console.warn('Linux audio', route.engine, period, line)
+      fail(error)
+    } else if (line === 'ports' && route.ports) {
       link(session,name,route.ports).catch(() => fail('USB routing failed. Check both interface ports.'))
     } else if (line.startsWith('[')) {
       session.last = Date.now()
