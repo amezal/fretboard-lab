@@ -141,9 +141,14 @@ export async function localAudio(req, res, port) {
     return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(devices))
   }
   if (req.url === '/usb/start') return start(res,payload)
+  // Closing the response and the Stop request can arrive in either order.
+  // A delayed Stop must never close a newer session.
+  if (req.url === '/usb/stop') {
+    if (active && active.id === payload.id) finish(active)
+    return res.writeHead(204).end()
+  }
   if (!active || active.id !== payload.id) return res.writeHead(404).end()
-  if (req.url === '/usb/stop') finish(active)
-  else if (req.url === '/usb/controls') {
+  if (req.url === '/usb/controls') {
     const {seq,drive,tone,volume} = payload
     const values = [drive,tone,volume]
     if (!values.every(n => Number.isInteger(n) && n >= 0 && n <= 100) || !Number.isSafeInteger(seq))

@@ -43,7 +43,10 @@ test('USB simulator starts only with a local request and releases on stop or dis
     const second = await start()
     await second.reader.cancel()
     await new Promise(r=>setTimeout(r,100))
+    assert.equal((await request('stop',{id:second.id})).status,204)
     const third = await start()
+    assert.equal((await request('stop',{id:second.id})).status,204)
+    assert.equal((await request('controls',{id:third.id,drive:15,tone:58,volume:0,seq:1})).status,204)
     assert.equal((await request('stop',{id:third.id})).status,204)
     await third.reader.cancel()
   } finally {
