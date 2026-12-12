@@ -100,11 +100,13 @@ const validTrial = t => t && ['live','manual'].includes(t.source) &&
   Number.isInteger(t.interval) && t.interval >= 0 && t.interval < 12 &&
   [true,false,null].includes(t.first) && (t.ms === null || (Number.isFinite(t.ms) && t.ms >= 0))
 
+const validSession = s => s && Number.isFinite(s.at) && typeof s.done === 'boolean'
+  && skills.some(k => k.id === s.skill) && Array.isArray(s.trials) && s.trials.every(validTrial)
+
 function read(storage) {
   const saved = JSON.parse(storage.getItem(progressKey) || '[]')
   if (!Array.isArray(saved)) throw Error('Unreadable progress')
-  return saved.filter(s => s && Number.isFinite(s.at) && typeof s.done === 'boolean'
-    && skills.some(k => k.id === s.skill) && Array.isArray(s.trials) && s.trials.every(validTrial))
+  return saved.filter(validSession)
 }
 
 // Keep each input's recent history independently. A run of demo or short
@@ -133,6 +135,27 @@ export class Progress {
       this.sessions = read(this.storage)
       this.saved = true
     } catch { this.saved = false }
+  }
+
+  exportHistory() {
+    return JSON.stringify({ format: progressKey, sessions: this.saved ? read(this.storage) : this.sessions })
+  }
+
+  importHistory(text) {
+    if (!this.saved) throw Error('Storage unavailable')
+    const data = JSON.parse(text)
+    if (data?.format !== progressKey || !Array.isArray(data.sessions) ||
+        !data.sessions.every(s => validSession(s) && typeof s.id === 'string' && s.id &&
+          s.trials.every(t => ['hint','mixed','helpedFirst'].every(key => typeof t[key] === 'boolean'))))
+      throw Error('Invalid practice history')
+    const existing = read(this.storage)
+    const ids = new Set(existing.map(s => s.id))
+    const merged = new Map(data.sessions.map(s => [s.id,s]))
+    for (const session of existing) merged.set(session.id,session)
+    const sessions = trim([...merged.values()].sort((a,b) => a.at - b.at))
+    this.storage.setItem(progressKey,JSON.stringify(sessions))
+    this.sessions = sessions
+    return sessions.filter(s => !ids.has(s.id)).length
   }
 
   start(drill) {

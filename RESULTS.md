@@ -44,6 +44,12 @@ Run [the offline amp check](tests/amp-browser.js) as a browser console snippet o
 
 The output was identical in both ears. Channel 1 alone, a mono source and zero volume all produced silence. A separate browser check intercepted physical outputs and measured generated signals on the live graph. It checked opt-in playback, dry scoring, device changes, reconnect, mute and switching to microphone mode. There is no hardware latency result yet.
 
+## Linux desktop
+
+`npm run test:desktop` builds the package and installs it in a temporary profile. It needs Xvfb (a virtual display), xauth, D-Bus and the desktop runtime. The test launches the menu entry twice, quits, then runs the installed GTK window with a generated USB input. It checks progress import, silent fret clicks, the tuner, trainer changes, completion, extra notes, Play again, mute, stop and closing during playback. It reinstalls the app and checks that the saved round and settings survived while the input stayed off.
+
+The installed menu entry also opened a single window in a separate display test. A request without the private path returned 404, and the local service stopped on quit. Device enumeration found both native routes on one USB interface. Real speaker playback and delay in the desktop window still need a playing test.
+
 ## Linux audio checks
 
 Run `npm run test:linux` after providing the [Linux build requirements](README.md#optional-linux-audio-build). The tests start their own PipeWire daemon with a dummy clock, no hardware discovery and no access to the desktop graph. Two virtual inputs produce a louder A on input 1 and G on input 2. The app links input 2 to the amp and sends the result to both virtual outputs.

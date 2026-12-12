@@ -210,3 +210,27 @@ test('mastery survives a browser storage round trip without losing misses or cov
   assert.equal(stats.hits, 8)
   assert.equal(stats.attempts, 10)
 })
+
+test('desktop copy keeps both histories, rejects damaged files and skips repeats', () => {
+  const browser = setup({mode:'Note'})
+  browser.log.input('live')
+  browser.play(true)
+  browser.log.hint()
+  browser.play(true)
+  const desktop = setup()
+  desktop.play(false)
+  const file = browser.log.exportHistory()
+  assert.equal(desktop.log.importHistory(file),1)
+  assert.equal(desktop.log.importHistory(file),0)
+  const restored = new Progress(desktop.storage)
+  assert.equal(report(restored.sessions,notes).hits,1)
+  assert.equal(report(restored.sessions,notes).hints,1)
+  assert.equal(report(restored.sessions,fixed,'manual').attempts,1)
+  const before = restored.exportHistory()
+  for (const bad of ['{}','broken',file.replace('"live"','"unknown"'),file.replace('"mixed":false','"mixed":3')]) {
+    assert.throws(() => restored.importHistory(bad))
+    assert.equal(restored.exportHistory(),before)
+  }
+  desktop.play(true)
+  assert.equal(new Progress(desktop.storage).sessions.length,2)
+})

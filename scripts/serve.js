@@ -2,10 +2,15 @@ import { localAudio } from './linux.js'
 import { createServer } from 'node:http'
 import { existsSync, mkdirSync, readFileSync, readlinkSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
 const root = new URL('../web/', import.meta.url)
-const port = Number(process.env.PORT || 4173)
+const desktop = process.argv.includes('--desktop')
+// A stable origin keeps WebKit's progress between launches. Only the app
+// window gets the unguessable path for this process, through a private pipe.
+const prefix = desktop ? '/' + randomUUID() : ''
+const port = desktop ? 41976 : Number(process.env.PORT || 4173)
 const pidFile = new URL('../.cache/server-' + port + '.pid', import.meta.url)
 const address = 'http://localhost:' + port
 
@@ -19,7 +24,7 @@ function running() {
   } catch { /* No active local server. */ }
 }
 
-const pid = running()
+const pid = !desktop && running()
 if (process.argv.includes('--stop')) {
   if (pid) process.kill(pid, 'SIGTERM')
   console.log(pid ? 'Stopped ' + address : 'No Fretboard Lab server running on port ' + port)
@@ -30,12 +35,19 @@ if (pid) {
   process.exit(0)
 }
 if (!existsSync(new URL('pitch.wasm', root))) {
+  if (desktop) throw Error('Missing desktop resources')
   execFileSync('bash', [fileURLToPath(new URL('build.sh', import.meta.url))], { stdio: 'inherit' })
 }
 const types = { html: 'text/html; charset=utf-8', css: 'text/css', js: 'text/javascript',
   wasm: 'application/wasm', woff2: 'font/woff2', txt: 'text/plain', svg: 'image/svg+xml' }
 
 createServer((req, res) => {
+  if (desktop) {
+    if (!req.url.startsWith(prefix + '/') || req.headers.host !== '127.0.0.1:' + port)
+      return res.writeHead(404).end()
+    req.url = req.url.slice(prefix.length)
+    res.setHeader('Referrer-Policy', 'no-referrer')
+  }
   const path = req.url.split('?')[0]
   const file = path === '/' ? 'index.html' : path.slice(1)
   res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'")
@@ -55,6 +67,12 @@ createServer((req, res) => {
   }
   res.writeHead(404).end('Not found')
 }).listen(port, '127.0.0.1', () => {
+  if (desktop) {
+    // An exit or crash of the window closes the pipe and stops the helper.
+    process.stdin.on('end', () => process.exit(0)).resume()
+    console.log('http://127.0.0.1:' + port + prefix + '/')
+    return
+  }
   mkdirSync(new URL('../.cache/', import.meta.url), { recursive: true })
   writeFileSync(pidFile, String(process.pid))
   console.log('Fretboard Lab at ' + address)

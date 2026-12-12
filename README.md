@@ -2,6 +2,8 @@
 
 [Open Fretboard Lab](https://amezal.github.io/fretboard-lab/) to practice guitar notes, intervals, scales and chord changes. Play one note at a time or click the fretboard. The browser handles pitch detection, tuning, optional amp playback and practice history. No account or audio upload.
 
+**Linux desktop.** After [installing the desktop app](#linux-desktop-app), open **Fretboard Lab** from your app menu. With one supported USB interface, the first launch selects **Exclusive USB**. Keep the speakers low and press **Play with amp** to hear input 2 through both outputs. Audio starts off every time.
+
 **Run locally on Linux.** Use recent Chrome or Chromium. A fresh clone needs Node 22 and Rust with the WebAssembly target (see [Build and test](#build-and-test)). Run `npm start` in this folder and open [localhost:4173](http://localhost:4173). After the first build, local practice works offline. Use `npm stop` or Ctrl+C to stop the local server.
 
 **Try it in silence.** Click a string at a fret, or move with the arrow keys and press Enter. H toggles a hint. S skips without scoring. F hides the neck. Keys 1–4 change trainer. Press ? for all shortcuts. The top string is the thin high E. Open strings are on the left.
@@ -9,6 +11,15 @@
 - **Note** asks for a random note. **Interval** asks for a distance above a fixed or random root. Mint dots mark the root. H reveals possible answers in gold.
 - **Scale** steps through one scale. **Changes** follows the notes of each chord. Try `Am7 D7 Gmaj7 Cmaj7`. Change the key with Transpose. Both trainers can run forward, backward or shuffled.
 - Any octave counts. A pitch cannot prove a string or fret. Note labels use one spelling per pitch, so C♯ also means D♭. Settings, including your last progression, stay in local browser storage. Session scores reset when you reload or change the exercise.
+
+## Linux desktop app
+
+Run `npm run install:desktop` to build and install for your user. The desktop window uses GTK 3 and WebKitGTK 4.1. It needs Python 3 with PyGObject and the GTK and WebKit introspection packages, Node.js 18 or later on the desktop's PATH, and the libraries for the [Linux audio helper](#optional-linux-audio-build). Building from source also needs the browser and native build tools. Tested on Ubuntu 24.04 x86-64 with WebKitGTK 2.52.6.
+
+- **Open** Fretboard Lab from the app menu. A second launch raises the same window. **F11** switches full screen. **Ctrl+Q** quits. The window starts a private service on `127.0.0.1:41976` with a fresh path for each run. Closing it releases the audio device and stops the service. No terminal or internet is needed to play.
+- **Bring over progress** with **Settings → Export progress** in the browser where you practiced. In the desktop app, choose **Settings → Import browser progress** and open that file. This adds sessions once. Audio, device IDs and preferences stay out of the file.
+- **Update** by closing the app and running the install command again. To remove the app while keeping progress, run `bash "${XDG_DATA_HOME:-$HOME/.local/share}/fretboard-lab/app/install.sh" --remove`.
+- **Package** with `npm run build:desktop`. The archive in `.cache/desktop/` contains the web files, launcher, local service and compiled Linux audio helper. On a compatible Linux machine with the runtime dependencies, extract it and run `bash FretboardLab/install.sh`. The archive contains no user history.
 
 ## Find a scale
 
@@ -61,7 +72,7 @@ Press **P** for Progress. Start the suggested 10-note drill or pick any trainer.
 
 Choose a skill to see its last 5 sessions. The table includes partial sessions. Manual scores stay separate. Each prompt gets one first try. A hint before playing excludes that try. A later hint keeps the first miss. Typical time is the median time to a correct answer, including retries. It excludes assisted or mixed-input answers and pauses in dialogs or hidden tabs.
 
-This browser keeps recent results under `lab.progress.v1` for the current site. The hosted and localhost versions keep separate histories. Scores do not sync across devices. It retains the latest 30 sessions for each skill and input, plus the last 2 qualifying guitar sessions. Clearing the site’s data removes the history and settings.
+The desktop app, hosted site and localhost site keep separate histories under `lab.progress.v1`. Scores do not sync automatically. Each keeps the latest 30 sessions for each skill and input, plus the last 2 qualifying guitar sessions. Clearing site data removes that copy of the history and settings.
 
 ## Two-minute hardware check
 

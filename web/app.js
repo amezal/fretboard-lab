@@ -210,6 +210,34 @@ $('skip').onclick = () => {
 }
 $('keys').onclick = () => $('keyDialog').showModal()
 $('settings').onclick = $('session').onclick = () => $('optionsDialog').showModal()
+function transferStatus(message) {
+  $('transferStatus').hidden = false
+  $('transferStatus').textContent = message
+}
+if (document.documentElement.hasAttribute('data-desktop')) {
+  $('transfer').querySelector('span').textContent = 'Import browser progress'
+  $('transfer').onclick = () => $('historyFile').click()
+  $('historyFile').onchange = async () => {
+    const file = $('historyFile').files[0]
+    if (!file) return
+    $('historyFile').value = ''
+    if (file.size > 5 * 1024 * 1024) return transferStatus('Choose a progress file under 5 MB.')
+    try {
+      const added = progress.importHistory(await file.text())
+      transferStatus(added ? 'Added ' + added + (added === 1 ? ' session.' : ' sessions.') : 'No new sessions to add.')
+      draw()
+    } catch { transferStatus('Could not import. Choose a Fretboard Lab progress file and check local storage.') }
+  }
+} else {
+  $('transfer').onclick = () => {
+    const link = document.createElement('a')
+    link.download = 'fretboard-lab-progress.json'
+    link.href = URL.createObjectURL(new Blob([progress.exportHistory()], { type:'application/json' }))
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000)
+    transferStatus('In the desktop app, open Settings and choose Import browser progress.')
+  }
+}
 for (const button of document.querySelectorAll('[data-close]')) button.onclick = () => button.closest('dialog').close()
 $('checks').innerHTML = names.slice(1).map((name,i) =>
   `<label><input type="checkbox" value="${i+1}">${name}</label>`).join('')

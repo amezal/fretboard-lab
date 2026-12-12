@@ -160,7 +160,7 @@
       <summary>How scoring works</summary>
       <p>The table includes partial sessions. Guitar uses the mic or interface. Manual clicks and keys stay separate. A clear first note counts once. Skipping before you try has no effect on accuracy. A hint before it removes that try from accuracy. A hint after a miss keeps the miss. Hints count once per target, even if you skip.</p>
       <p>Typical time is the middle time to a correct answer, including retries. Hints and mixed inputs leave that time out. Silence, clipping and uncertain sounds never count as guesses. Speed has no effect on mastery.</p>
-      <p>Roots count different first-try hits out of 12. For notes, count note names. The two interval drills also need 3 of minor 3rd, major 3rd, perfect 4th and perfect 5th. Free practice counts too. Progress stays in this browser.</p>
+      <p>Roots count different first-try hits out of 12. For notes, count note names. The two interval drills also need 3 of minor 3rd, major 3rd, perfect 4th and perfect 5th. Free practice counts too. Progress stays on this device.</p>
     </details>
   </dialog>
 
@@ -172,6 +172,9 @@
       <label><input id="board" type="checkbox"> Show fretboard</label>
       <p>Changing the drill or session length resets your score. Any octave counts. Sound alone can’t tell which string you played.</p>
       <button id="setupLink" class="outline"><i data-icon="wave"></i>Audio setup</button>
+      <button id="transfer" class="outline"><i data-icon="trend"></i><span>Export progress</span></button>
+      <input type="file" hidden id="historyFile" accept=".json,application/json" aria-label="Import progress">
+      <p id="transferStatus" role="status" hidden></p>
       <button class="primary" data-close>Done</button>
     </div>
   </dialog>

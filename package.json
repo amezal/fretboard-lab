@@ -10,6 +10,9 @@
     "stop": "node scripts/serve.js --stop",
     "pretest": "npm run build && rustc --test --edition=2021 core/lib.rs -o .cache/core-test && .cache/core-test",
     "test": "node --test tests/*.test.js && node tests/measure.js",
-    "measure": "node tests/measure.js"
+    "measure": "node tests/measure.js",
+    "build:desktop": "bash desktop/build.sh",
+    "install:desktop": "npm run build:desktop && bash .cache/desktop/FretboardLab/install.sh",
+    "test:desktop": "bash tests/desktop.sh"
   }
 }

@@ -108,7 +108,9 @@ export function inputPanel(onNote, onSource, tuner) {
     const outputs = list.filter(d => d.kind === 'audiooutput' && d.deviceId)
     const native = routes.map(r => [ 'linux:' + r.key, displayName(r) + ' · ' + r.label ])
     const shared = native.filter((_, i) => routes[i].engine !== 'exclusive')
-    const preferred = shared.length === 1 ? shared[0][0] : ''
+    const exclusive = native.filter((_, i) => routes[i].engine === 'exclusive')
+    const preferred = document.documentElement.hasAttribute('data-desktop') && exclusive.length === 1
+      ? exclusive[0][0] : shared.length === 1 ? shared[0][0] : ''
     const selected = initialized || active() ? $('device').value : savedDevice ?? preferred
     const sink = savedOutput
     initialized = true

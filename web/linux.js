@@ -3,7 +3,7 @@ import { NoteGate, db } from './tracker.js'
 const local = () => ['localhost','127.0.0.1'].includes(location.hostname)
 async function post(path, data, options = {}) {
   if (!local()) throw Error('Linux audio runs only on localhost.')
-  const response = await fetch('/usb/' + path, {
+  const response = await fetch('./usb/' + path, {
     method: 'POST', headers: { 'Content-Type':'application/json', 'X-Fretboard':'1' },
     body: JSON.stringify(data), redirect:'error', ...options
   })
