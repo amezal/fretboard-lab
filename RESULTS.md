@@ -28,7 +28,7 @@ A cent is one hundredth of a semitone. The 95th percentile means 95% of trials w
 
 ## Browser check
 
-The localhost app passed 95 checks in the T3 browser. To repeat, open a disposable browser profile with no existing progress, start the app, open and close Progress and run [tests/browser.js](tests/browser.js) as a developer console snippet. It changes practice settings and creates simulated guitar results in that profile. The script replaces the media API before pressing Start, feeds a generated stereo stream and returns a list of passes or the failing state. Reload afterward and open Progress. The simulated note sessions should show 80% then 100%, with 90% overall and a suggestion to try intervals from C. Discard the temporary profile afterward.
+The localhost app passed 104 checks in the T3 browser. To repeat, open a disposable browser profile with no existing progress, start the app, open and close Progress and run [tests/browser.js](tests/browser.js) as a developer console snippet. It changes practice settings and creates simulated guitar results in that profile. The script replaces the media API before pressing Start, feeds a generated stereo stream and returns a list of passes or the failing state. Reload afterward and open Progress. The simulated note sessions should show 80% then 100%, with 90% overall and a suggestion to try intervals from C. Discard the temporary profile afterward.
 
 The browser run exercised the real worklet and worker, silent fret clicks, wrong notes, hints, repeated notes, all four trainers, completion, invalid chord input and transposition. Simulated conditions included denied access, no sound, audio only on channel 2, quiet calibration, unplug and restart. Separate keyboard checks used H, the arrows, Enter and trainer keys. The layout was viewed at desktop and narrow widths. The custom menus were tested with the keyboard, scale search and selections inside dialogs. The drill tests play all 29 scales forward and backward in each key and check all 21 parent-scale rotations.
 
@@ -50,7 +50,13 @@ Run `npm run test:linux` after providing the [Linux build requirements](README.m
 
 At 48 kHz, the virtual graph ran at 64, 128 and 256 frames per block (1.33, 2.67 and 5.33 ms respectively). At each size the Rust detector measured G3 near 196 Hz. The two speaker streams matched. A marker at the start of a block reached the virtual outputs in the same block. Muting silenced both outputs. These measurements **exclude** USB buffers, converters, speakers and the real system mix.
 
-The ALSA null plugin accepted the three block sizes for capture and playback. That checks software setup only. Actual exclusive access and stability on a physical card remain unverified. A separate generated stream exercises local requests, stop, disconnect, immediate restart and rejection of a second client. The simulated UI test uses `LAB_AUDIO_TEST=1 PORT=4174 npm start` in a temporary browser profile. Choose the generated USB input, play the default fifth above C, mute, stop, switch to 64 frames and check the tuner. The generated G3 is logged as manual practice. Run `PORT=4174 npm stop` afterward.
+The [ALSA test](tests/null-pcm.c) uses a virtual sound device. It checks that one read can start capture at all three sizes. The old setup required twice the number of frames in that first read. Capture now starts on the first read and has six blocks of space for late reads. Playback still starts with two blocks queued. Simulated partial transfers, interruptions and dropouts test channel isolation, matching stereo outputs, recovery and a safe stop on repeated failure.
+
+A separate generated stream exercises local requests, stop, disconnect, immediate restart and rejection of a second client. The simulated UI test uses `LAB_AUDIO_TEST=1 PORT=4174 npm start` in a temporary browser profile. Choose the generated USB input, play the default fifth above C, mute, stop, switch to 64 frames and check the tuner. The generated G3 is logged as manual practice. Run `PORT=4174 npm stop` afterward.
+
+Both the generated Linux input and simulated browser input stayed connected across all four trainers and **Play again**. Extra notes after completion left the saved round unchanged. **Stop listening** released the connection from the results screen.
+
+**Separate hardware check.** A player confirmed audible guitar and a moving meter on one stereo USB interface in Exclusive USB mode at 48 kHz with 128-frame blocks. One test run also reported repeated input overruns. The extra input space was added afterward. Long sessions and physical round-trip delay still need testing.
 
 ## Learning progress
 
@@ -64,4 +70,4 @@ In the browser, two 5-note sessions on a generated stereo stream produced 4/5 an
 
 [Tracker](web/tracker.js) feeds 2,048 samples to the Rust YIN estimator at the two measured rates. It requires at least 30 ms of stable observations at or above 0.90 clarity, within 32 cents, above the level threshold and below clipping. A 30 ms quiet gap or a new rise of more than 12 dB after decay allows another attack. Fast connected notes may require muting. The Linux driver calls the Rust detector in a separate analysis thread. Both paths share the same note acceptance rules.
 
-Linux may send the browser only a mono mix. The app cannot recover separate inputs from that mix or identify fingering from pitch. Real USB routing, permission behavior, room noise, unplug handling and end-to-end delay still need [a two-minute playing check](README.md#two-minute-hardware-check).
+Linux may send the browser only a mono mix. The app cannot recover separate inputs from that mix or identify fingering from pitch. Browser USB routing, permission behavior, room noise, unplug handling and end-to-end delay still need [a two-minute playing check](README.md#two-minute-hardware-check).

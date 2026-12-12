@@ -89,7 +89,8 @@ export function inputPanel(onNote, onSource, tuner) {
     if ($('audioState').textContent !== line) $('audioState').textContent = line
     if ($('tunerDialog').open && (active() || failure)) $('tunerMessage').textContent = line
   }
-  const idle = () => message(failure || (live() ? 'Play one note, then mute the string.' :
+  const idle = () => message(failure || (live() && !$('again').hidden ? 'Still listening. Play again to start scoring.' :
+    live() ? 'Play one note, then mute the string.' :
     active() ? (input.linux ? 'Opening USB input 2 and both speaker outputs…' : 'Allow microphone access in your browser.') :
     input.channel !== guitarChannel ? 'Listen only tracks pitch. The amp is off for this channel.' :
     isLinux() ? 'Start with your speakers low. Play with amp uses input 2 only.' :
@@ -154,7 +155,6 @@ export function inputPanel(onNote, onSource, tuner) {
     failure = error
     if (!active()) closeOnReady = false
     resumeAfter = 0
-    $('listen').disabled = !active() && !$('again').hidden
     channelCount = 0
     calibration = null
     lastHit = lastWarning = 0
@@ -233,7 +233,7 @@ export function inputPanel(onNote, onSource, tuner) {
     if (live()) {
       if (f.peak >= 0.995) warn('Input clipping. Turn down the gain.')
       else if (track()?.muted) warn('Input muted. Check your system settings.')
-      else if (now - lastSound > 3500 && now - lastWarning > 1300) warn('No sound on channel ' + (input.channel + 1) + '. Check device, cable and gain.')
+      else if ($('again').hidden && now - lastSound > 3500 && now - lastWarning > 1300) warn('No sound on channel ' + (input.channel + 1) + '. Check device, cable and gain.')
       else if (f.clarity >= .9 && Math.abs(f.cents) > 32 && now - lastHit > 850) warn('Out of tune. Adjust and pluck again.')
       else if (f.level >= input.threshold && now - lastPitch > 1200 && now - lastWarning > 1300) warn('Pitch unclear. Play one clean note.')
     }
@@ -339,12 +339,23 @@ export function inputPanel(onNote, onSource, tuner) {
     $('optionsDialog').close()
     setup()
   }
+  const clear = () => { if (!active() && input.ctx) input.stop() }
+  // Let the last analysis window pass without resetting the live note gate.
+  // A held string must not score twice across a drill or tuner change.
+  const resumeScoring = () => { if (live()) resumeAfter = clock() + .09 }
   return {
-    setup, live,
-    // Discard any analysis window still containing the last tuning pluck.
-    resumeScoring: () => { if (live()) resumeAfter = clock() + .09 },
+    setup, live, clear, resumeScoring,
     stop: () => input.stop(),
-    clear: () => { if (!active() && input.ctx) input.stop() },
+    newPrompt() {
+      clear()
+      resumeScoring()
+      if (!lastWarning && !failure) {
+        lastHit = 0
+        lastSound = performance.now()
+        $('message').className = ''
+        idle()
+      }
+    },
     play: midi => {
       if (active()) return warn('Stop listening to use manual mode.')
       failure = ''

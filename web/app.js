@@ -65,11 +65,10 @@ const board = new Board((midi, button) => {
 const tuningTool = tuner(() => config.tuning)
 const clickTrack = metronome(icon)
 const input = inputPanel(frame => {
-  if (progress.paused) return null
+  if (progress.paused || drill.complete) return null
   const correct = drill.accept(frame)
   progress.answer(correct, drill)
   if (correct) {
-    if (drill.complete) input.stop()
     hint = false
     draw()
   }
@@ -85,12 +84,12 @@ function save() {
   try { localStorage.setItem('lab.v1', JSON.stringify(freeConfig ?? config)) } catch { /* Private windows can still play. */ }
 }
 function restart() {
-  input.clear()
   hint = false
   drill = new Drill(config)
   progress.start(drill)
   save()
   draw()
+  input.newPrompt()
 }
 
 function prompt() {
@@ -161,7 +160,6 @@ function draw() {
   $('skip').disabled = fixed
   $('skip').title = fixed ? 'Choose more intervals or a random root to skip.' : 'Skip this target'
   $('again').hidden = !drill.complete
-  $('listen').disabled = drill.complete
   $('hint').setAttribute('aria-pressed', hint)
   $('hint').querySelector('span').textContent = hint ? 'Hide hint' : 'Hint'
   $('board').checked = config.board
@@ -204,7 +202,7 @@ $('hint').onclick = () => {
   draw()
 }
 $('skip').onclick = () => {
-  input.clear()
+  input.newPrompt()
   hint = false
   drill.next()
   progress.next(drill)

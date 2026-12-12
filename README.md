@@ -26,7 +26,9 @@ Choose your interface under **Guitar input**. Start with the speaker volume low.
 
 **A** opens Audio setup. For Linux, start with 128 frames. Try 64 for less delay or 256 for fewer audio dropouts. Stop listening before changing block size. The app shows the actual block size during playback. A block is one small group of samples. Its duration is only part of the total delay. For a room mic use Browser and explicitly select channel 1. The amp stays disabled on that channel.
 
-**G** opens the amp. Pick Clean, Edge or Crunch. Drive adds grit, Tone changes brightness and Volume sets level. Close the panel to score. **Shift+G** mutes the amp. If you hear two copies, turn off hardware direct monitoring. The red dot means live input. Esc on the main screen, finishing a session or changing inputs stops capture. Reconnection never starts playback.
+**G** opens the amp. Pick Clean, Edge or Crunch. Drive adds grit, Tone changes brightness and Volume sets level. Close the panel to score. **Shift+G** mutes the amp. If you hear two copies, turn off hardware direct monitoring.
+
+The red dot means the input is live. Switching trainers, finishing a round and pressing **Play again** keep your input and amp as you set them. You can play between rounds without changing your score. **Stop listening**, **Esc** on the main screen, changing devices or closing the page stops input. Reconnecting never starts playback.
 
 - **T** opens the tuner. Use Auto or pick an open string for the current tuning. A4 is 440 Hz. Green means within 5 cents of the target. A cent is one hundredth of a semitone. Scoring pauses while tuning. Closing the tuner stops input started there and keeps an existing practice input running. Try test signal uses a silent, generated note.
 - **M** opens the metronome. Tap the tempo or choose 30–240 beats per minute. Pick 1–8 beats per bar, accent the first beat or set volume to zero for a visual pulse. **Shift+M** toggles the click while practicing. Settings stay in this browser. The beat always starts off.

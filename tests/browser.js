@@ -304,10 +304,20 @@
     let index = 0
     Math.random = () => (++index % 11) / 11
     mode('Note')
+    click('reset')
+    click('playAmp')
+    await until(() => $('ampState').textContent === 'On', 'One guitar connection for two rounds')
+    const connected = stream.getTracks()[0], startCount = calls
+    const sameGuitar = () => calls === startCount && connected.readyState === 'live' &&
+      $('ampState').textContent === 'On' && !$('listen').disabled && $('listen').textContent.includes('Stop')
+    mode('Scale')
+    mode('Interval')
+    mode('Changes')
+    mode('Note')
+    check(sameGuitar() && $('amp-drive').value === '78', 'Changing trainers keeps input, amp and tone')
     for (let round = 0; round < 2; round++) {
       if (round) click('again')
-      click('listen')
-      await until(() => $('deviceHelp').textContent.includes('2 channels') && $('channel').value === '1', 'Ready for round ' + (round + 1))
+      check(sameGuitar() && score() === 0, 'Ready for round ' + (round + 1))
       await wait(220)
       for (let n = 0; n < 5; n++) {
         const target = pitches.indexOf(document.querySelector('h1 em').textContent)
@@ -319,11 +329,19 @@
         await until(() => score() === n + 1, 'Generated note ' + (round * 5 + n + 1))
         await wait(220)
       }
+      check(sameGuitar() && prompt().includes('complete'), 'Guitar stays on after round ' + (round + 1))
+      const saved = localStorage.getItem(key)
+      tone(196,.17)
+      await until(() => $('pitch').textContent === 'G3' && level() > 0, 'Amp and pitch still live after last note')
+      await wait(230)
+      check(score() === 5 && localStorage.getItem(key) === saved, 'Extra playing leaves completed score and history alone')
       click('review')
       check($('nextTitle').textContent === (round ? '3rds, 4ths and 5ths from C' : 'Find random notes'),
         'Recommendation after round ' + (round + 1))
       close()
     }
+    click('listen')
+    check(connected.readyState === 'ended' && $('ampState').textContent === 'Off', 'Stop works on completion screen')
     click('progressButton')
     const row = $('progressRows').querySelector('[value=notes]')
     check(row.innerText.includes('90%') && row.innerText.includes('Mastered'), 'Two guitar rounds and first-try rate')
