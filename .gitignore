@@ -1,0 +1,5 @@
+/private/
+/target/
+/.cache/
+/node_modules/
+/web/pitch.wasm

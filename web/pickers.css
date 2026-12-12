@@ -1,0 +1,28 @@
+.pickerField { border:1px solid #424b4a; border-radius:9px; background:#151a1a; padding:11px 13px; font-size:14px; justify-content:space-between; min-width:98px; max-width:100%; font-weight:500 }
+.pickerField span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.pickerField svg { width:16px; height:16px; color:var(--muted) }
+.pickerField:hover { border-color:#637570 }
+[aria-haspopup=listbox][aria-expanded=true] { border-color:#588673; color:var(--mint) }
+[aria-haspopup=listbox][aria-expanded=true] svg:last-child { transform:rotate(180deg) }
+.pickerMenu { margin:0; position:fixed; padding:6px; background:#1c2223; color:var(--ink); border-radius:14px; border:1px solid #414c4b; box-shadow:0 14px 38px #0007,0 2px 6px #0004; overflow:hidden; font-size:14px; line-height:1.3 }
+.pickerMenu:popover-open { display:flex; flex-direction:column }
+#choicesList { overflow:auto; overscroll-behavior:contain; scrollbar-color:#525d5b transparent; scrollbar-width:thin }
+.pickerMenu [role=option] { display:flex; align-items:center; gap:10px; justify-content:space-between; min-height:37px; padding:9px 11px; border-radius:8px; font-weight:500; cursor:pointer; overflow-wrap:anywhere }
+.pickerMenu [role=option] svg { visibility:hidden; width:16px; height:16px; stroke-width:2.6 }
+.pickerMenu [aria-selected=true] { color:var(--mint); background:#213e35 }
+.pickerMenu [aria-selected=true] svg { visibility:visible }
+.pickerMenu .highlight { box-shadow:inset 0 0 0 1px #607973 }
+.pickerMenu [role=option]:hover { background:#303b39 }
+.scaleMenu #choicesList { scroll-padding-top:36px }
+.pickerMenu .family { position:sticky; top:0; background:#1c2223; text-transform:uppercase; padding:15px 11px 7px; font-size:11px; font-weight:700; color:#9bb3af; letter-spacing:.1em }
+.pickerMenu input { background:#111617; margin:3px; border:1px solid #41504e; border-radius:9px; padding:10px 12px; width:calc(100% - 6px); outline:none; flex:none }
+.pickerMenu input:focus-visible { border-color:#67ae99 }
+.pickerMenu input::placeholder { color:#99a8a5 }
+.scaleMenu small { margin-left:auto; font-size:13px; color:#a9b6b4; word-spacing:2px; text-align:right }
+.scaleMenu [aria-selected=true] small { color:#89d6ba }
+.scaleMenu p { padding:16px; color:var(--muted) }
+@media(max-width:450px) {
+  .scaleMenu [role=option] { display:grid; grid-template-columns:1fr auto; row-gap:3px }
+  .scaleMenu small { grid-row:2; margin-left:0; text-align:left }
+  .scaleMenu svg { grid-row:1/3; grid-column:2 }
+}

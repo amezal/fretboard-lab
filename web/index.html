@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101313">
+  <title>Fretboard Lab</title>
+  <link rel="icon" href="./pick.svg">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./progress.css">
+  <link rel="stylesheet" href="./tools.css">
+  <link rel="stylesheet" href="./pickers.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="bar wrap">
+      <div class="brand"><img src="pick.svg" width="32" height="36" alt="">Fretboard Lab</div>
+      <nav aria-label="Trainer">
+        <button data-mode="Note"><i data-icon="note"></i>Note</button>
+        <button data-mode="Interval"><i data-icon="interval"></i>Interval</button>
+        <button data-mode="Scale"><i data-icon="scale"></i>Scale</button>
+        <button data-mode="Changes"><i data-icon="changes"></i>Changes</button>
+      </nav>
+      <div class="tools">
+        <button id="progressButton" title="Progress (P)" aria-label="Progress"><i data-icon="trend"></i><span>Progress</span></button>
+        <button id="keys" class="square" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><i data-icon="keys"></i></button>
+        <button id="settings" class="outline" aria-label="Practice settings"><i data-icon="sliders"></i><span>Settings</span></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="options" aria-label="Exercise">
+      <div class="choices">
+        <label id="rootBox" class="selectBox">Root <strong id="rootText"></strong><i data-icon="down"></i><select id="root" aria-label="Root"></select></label>
+        <button id="intervals" class="selectBox">Intervals <strong id="intervalText"></strong><i data-icon="down"></i></button>
+        <label id="scaleBox" class="selectBox">Scale <strong id="scaleText"></strong><i data-icon="down"></i><select id="scale" aria-label="Scale"></select></label>
+        <button id="chords" class="selectBox"><i data-icon="edit"></i>Progression</button>
+        <label id="orderBox" class="selectBox">Order <strong id="orderText"></strong><i data-icon="down"></i><select id="order" aria-label="Order"></select></label>
+        <span id="noteInfo"><i data-icon="shuffle"></i>Random notes · Any octave</span>
+      </div>
+      <div class="progress">
+        <button id="session" title="Set session length">Session <b id="score"></b><span id="segments"></span></button>
+        <button id="returnFree" hidden title="Restore your free practice settings">Free practice</button>
+        <button id="reset" class="square" title="Restart session" aria-label="Restart session"><i data-icon="reset"></i></button>
+      </div>
+    </section>
+    <section class="practice" aria-label="Practice">
+      <div class="task">
+        <div id="prompt" aria-live="polite">
+          <div id="sequence"></div>
+          <h1></h1>
+          <p id="sessionSummary" hidden></p>
+        </div>
+        <div class="actions">
+          <button id="hint" class="outline"><i data-icon="bulb"></i><span>Hint</span><kbd>H</kbd></button>
+          <button id="skip" class="outline"><i data-icon="skip"></i>Skip<kbd>S</kbd></button>
+          <button id="review" class="outline" hidden><i data-icon="trend"></i>Progress</button>
+          <button id="again" class="primary" hidden><i data-icon="reset"></i>Play again</button>
+        </div>
+      </div>
+      <div id="scroll">
+        <div id="neck" role="group" aria-label="Playable fretboard. Use the arrow keys and Enter.">
+          <div id="wood"><canvas aria-hidden="true"></canvas></div>
+          <div id="strings"></div>
+          <div id="frets" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="below">
+        <label class="tuning"><i data-icon="guitar"></i><b id="tuningText"></b><i data-icon="down"></i>
+          <select id="tuning" aria-label="Tuning"></select>
+        </label>
+        <div class="practiceTools">
+          <button id="tunerButton" title="Tuner (T)"><i data-icon="fork"></i>Tuner</button>
+          <div class="ampTools">
+            <button id="ampButton" title="Guitar amp (G)"><i data-icon="amp"></i>Amp <b id="ampState">Off</b></button>
+            <button id="muteAmp" hidden title="Turn amp off (Shift+G)" aria-label="Turn amp off"><i data-icon="power"></i></button>
+          </div>
+          <div class="clickControls">
+            <button id="metroButton" title="Metronome settings (M)"><i data-icon="metro"></i>Metronome <b id="tempoText"></b></button>
+            <button id="quickClick" aria-label="Start metronome"></button>
+            <div id="miniBeats" aria-hidden="true" hidden></div>
+          </div>
+        </div>
+        <div class="legend">
+          <span id="rootKey"><i></i>Root</span>
+          <span id="targetKey"><i></i>Target</span>
+          <button id="toggleBoard" title="Hide fretboard (F)" aria-label="Hide fretboard"><i data-icon="eye"></i></button>
+        </div>
+      </div>
+    </section>
+    <section class="sound" aria-label="Input">
+      <div class="feedback">
+        <button id="devices" class="device" title="Audio input and calibration" aria-label="Audio input and calibration"><i data-icon="wave"></i></button>
+        <div><strong id="status"></strong><p id="message" role="status"></p></div>
+      </div>
+      <div class="meters">
+        <div class="pitch"><small>Detected</small><strong id="pitch">—</strong><span id="cents"></span></div>
+        <div class="level"><small>Input level</small><div class="meter" id="level"></div></div>
+      </div>
+      <button class="primary listen" id="listen"></button>
+    </section>
+    <div class="foot">
+      <button id="audioSettings"><i data-icon="sliders"></i>Audio setup <b id="routeText"></b></button>
+      <button id="nextLink"></button>
+      <span><i data-icon="shield"></i>Audio stays on this device</span>
+    </div>
+    <noscript>Enable JavaScript to practice.</noscript>
+  </main>
+
+  <dialog id="progressDialog" aria-labelledby="progressHeading">
+    <div class="dialogTop">
+      <h2 id="progressHeading">Your progress</h2>
+      <button data-close aria-label="Close" class="square"><i data-icon="close"></i></button>
+    </div>
+    <p id="storageWarning" role="alert" hidden>Browser storage is unavailable. New results only last until you close or reload this page.</p>
+    <section id="suggestion">
+      <div><small id="nextCaption"></small><h3 id="nextTitle"></h3><p id="nextWhy"></p></div>
+      <button class="primary" id="startDrill">Start drill <i data-icon="arrow"></i></button>
+    </section>
+    <div class="ends scope">
+      <div id="sources" role="group" aria-label="Practice input">
+        <button value="live">Guitar</button><button value="manual">Manual</button>
+      </div>
+      <p>Choose a skill to see its history.</p>
+    </div>
+    <div class="skillRow labels" aria-hidden="true">
+      <span>Skill</span><span>First try</span><span>Typical</span><span>Hints</span><span>Roots</span><span>Goal</span>
+    </div>
+    <div id="progressRows"></div>
+    <section id="detail" aria-live="polite">
+      <div><h3 id="skillName"></h3><p id="skillCounts"></p></div>
+      <div class="breakdown">
+        <div>
+          <h4>First try · last 5 sessions</h4>
+          <div id="trend"></div>
+        </div>
+        <div>
+          <h4 id="rootLabel"></h4>
+          <div id="coverage"></div>
+          <p id="coverageGoal"></p>
+        </div>
+      </div>
+    </section>
+    <p id="rule"><b>Mastery</b> needs 80% right on the first try in each of your last two qualifying guitar sessions. Finish each with at least 5 unaided answers. Meet the coverage goal across both.</p>
+    <details id="scoring">
+      <summary>How scoring works</summary>
+      <p>The table includes partial sessions. Guitar uses the mic or interface. Manual clicks and keys stay separate. A clear first note counts once. Skipping before you try has no effect on accuracy. A hint before it removes that try from accuracy. A hint after a miss keeps the miss. Hints count once per target, even if you skip.</p>
+      <p>Typical time is the middle time to a correct answer, including retries. Hints and mixed inputs leave that time out. Silence, clipping and uncertain sounds never count as guesses. Speed has no effect on mastery.</p>
+      <p>Roots count different first-try hits out of 12. For notes, count note names. The two interval drills also need 3 of minor 3rd, major 3rd, perfect 4th and perfect 5th. Free practice counts too. Progress stays in this browser.</p>
+    </details>
+  </dialog>
+
+  <dialog id="optionsDialog" aria-labelledby="settingsHeading">
+    <div class="dialogTop"><h2 id="settingsHeading">Practice settings</h2><button data-close aria-label="Close" class="square"><i data-icon="close"></i></button></div>
+    <div class="stack">
+      <label>Session length<select id="goal" aria-label="Session length"></select></label>
+      <label><input id="showRoots" type="checkbox"> Mark root notes on the fretboard</label>
+      <label><input id="board" type="checkbox"> Show fretboard</label>
+      <p>Changing the drill or session length resets your score. Any octave counts. Sound alone can’t tell which string you played.</p>
+      <button id="setupLink" class="outline"><i data-icon="wave"></i>Audio setup</button>
+      <button class="primary" data-close>Done</button>
+    </div>
+  </dialog>
+  <dialog id="intervalDialog" aria-labelledby="intervalHeading">
+    <div class="dialogTop"><h2 id="intervalHeading">Choose intervals</h2><button data-close aria-label="Close" class="square"><i data-icon="close"></i></button></div>
+    <form id="intervalForm" class="stack">
+      <div id="checks"></div>
+      <div class="ends"><button type="button" id="all">Select all</button><button type="submit" class="primary">Apply intervals</button></div>
+    </form>
+  </dialog>
+  <dialog id="chordDialog" aria-labelledby="chordHeading">
+    <div class="dialogTop"><h2 id="chordHeading">Chord progression</h2><button data-close aria-label="Close" class="square"><i data-icon="close"></i></button></div>
+    <form id="chordForm" class="stack">
+      <label for="progression">Up to 16 chords, separated by spaces</label>
+      <input id="progression" maxlength="160" required autocomplete="off" spellcheck="false">
+      <p>Use a letter with an optional # or b. Add m, 7, maj7, m7, dim, dim7, m7b5 or sus4. Play one chord tone at a time.</p>
+      <label>Transpose <select id="transpose"></select></label>
+      <p id="invalid" role="alert" hidden></p>
+      <button class="primary" type="submit">Apply progression</button>
+    </form>
+  </dialog>
+  <dialog id="tunerDialog" aria-labelledby="tunerHeading">
+    <div class="dialogTop">
+      <h2 id="tunerHeading">Tuner</h2>
+      <button data-close aria-label="Close tuner" class="square"><i data-icon="close"></i></button>
+    </div>
+    <div class="stack">
+      <div id="dial">
+        <div class="ends"><span id="tunerSource"></span><span id="tunerHz"></span></div>
+        <strong id="tunerNote">—</strong>
+        <div class="tunerTrack" aria-hidden="true"><i id="needle" hidden></i></div>
+        <div class="ends dialLabels"><span>−50</span><span>−25</span><b>0</b><span>+25</span><span>+50</span></div>
+        <div class="ends"><b id="tunerAdvice" role="status"></b><span id="tunerCents"></span></div>
+      </div>
+      <div class="ends"><b id="tunerTuning"></b><button id="tunerAuto">Auto</button></div>
+      <div id="openStrings" role="group" aria-label="Tune to a specific string"></div>
+      <p id="tunerMessage"></p>
+      <button id="tunerListen" class="primary listen"></button>
+      <div class="ends">
+        <button id="tunerSetup"><i data-icon="sliders"></i>Audio setup</button>
+        <button id="tunerTest">Try test signal</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="ampDialog" aria-labelledby="ampHeading">
+    <div class="dialogTop">
+      <h2 id="ampHeading">Guitar amp</h2>
+      <button data-close aria-label="Close amp settings" class="square"><i data-icon="close"></i></button>
+    </div>
+    <div class="stack">
+      <div class="ampCab">
+        <div class="ampFace">
+          <div id="ampVoices" role="group" aria-label="Amp presets">
+            <button>Clean</button><button>Edge</button><button>Crunch</button>
+          </div>
+          <div id="ampDials"></div>
+        </div>
+        <div class="ampCloth"><b id="ampLight">Amp off</b></div>
+      </div>
+      <div class="ends"><strong id="ampInput"></strong><button id="ampSetup"><i data-icon="sliders"></i>Audio setup</button></div>
+      <p id="ampHelp" role="status"></p>
+      <button id="ampToggle" class="primary" disabled></button>
+      <button id="ampListen" class="primary listen"></button>
+      <p class="ampTip">Use wired headphones on your interface. Set it as your system output and start with the volume low.</p>
+    </div>
+  </dialog>
+  <dialog id="metroDialog" aria-labelledby="metroHeading">
+    <div class="dialogTop">
+      <h2 id="metroHeading">Metronome</h2>
+      <button data-close aria-label="Close metronome settings" class="square"><i data-icon="close"></i></button>
+    </div>
+    <div class="stack">
+      <div id="beats" aria-label="Beat in bar"></div>
+      <div class="tempoControls">
+        <button id="slower" class="outline" aria-label="One beat per minute slower">−</button>
+        <label><input type="number" id="bpm" min="30" max="240" aria-label="Beats per minute"> BPM</label>
+        <button id="faster" class="outline" aria-label="One beat per minute faster">+</button>
+      </div>
+      <input id="tempo" aria-label="Tempo" type="range" min="30" max="240">
+      <button class="outline" id="tapTempo">Tap tempo</button>
+      <label>Beats per bar <select id="barLength">
+        <option>1</option><option>2</option><option>3</option><option>4</option>
+        <option>5</option><option>6</option><option>7</option><option>8</option>
+      </select></label>
+      <label><input type="checkbox" id="accent">Accent the first beat</label>
+      <label for="clickVolume">Click volume <output id="volumeText"></output></label>
+      <input id="clickVolume" type="range" min="0" max="100">
+      <p id="clickError" role="alert" hidden>Couldn’t start audio. Check your output device.</p>
+      <button id="startClick" class="primary"></button>
+      <p>Close this panel to play along. Press Shift+M to start or stop the beat during practice.</p>
+    </div>
+  </dialog>
+  <dialog id="audioDialog" aria-labelledby="audioHeading">
+    <div class="dialogTop"><h2 id="audioHeading">Audio setup</h2><button data-close aria-label="Close" class="square"><i data-icon="close"></i></button></div>
+    <div class="stack">
+      <label for="device">Input device</label>
+      <select id="device"><option value="">System default</option></select>
+      <p id="deviceHelp">Pick your stereo interface. If names are hidden, select it in Chrome or Linux before starting.</p>
+      <label>Channel <select id="channel"></select></label>
+      <div class="ends"><span>Input level</span><output id="db">— dB</output></div>
+      <div class="meter" id="bigLevel"></div>
+      <label for="threshold">Sensitivity <output id="thresholdText"></output></label>
+      <input type="range" min="24" max="72" id="threshold">
+      <p id="calibrationHelp">With listening on, mute the strings and keep quiet for 2 seconds. Move right to hear softer notes.</p>
+      <button id="calibrate" class="outline" disabled>Calibrate quiet level</button>
+      <div id="audioState" role="status"></div>
+      <button class="primary listen" id="dialogListen"></button>
+      <p>Changing input stops listening and turns off the amp. To hear your guitar on channel 2, close this panel and press G. Audio stays on this device.</p>
+    </div>
+  </dialog>
+  <dialog id="keyDialog" aria-labelledby="keyHeading">
+    <div class="dialogTop"><h2 id="keyHeading">Keyboard shortcuts</h2><button data-close aria-label="Close" class="square"><i data-icon="close"></i></button></div>
+    <div class="stack">
+      <div class="ends">Change trainer <kbd>1 – 4</kbd></div>
+      <div class="ends">Move on fretboard <kbd>← ↑ ↓ →</kbd></div>
+      <div class="ends">Play selected fret in manual mode <kbd>Enter</kbd></div>
+      <div class="ends">Show or hide hint <kbd>H</kbd></div>
+      <div class="ends">Skip this target <kbd>S</kbd></div>
+      <div class="ends">Show or hide fretboard <kbd>F</kbd></div>
+      <div class="ends">Tuner <kbd>T</kbd></div>
+      <div class="ends">Guitar amp <kbd>G</kbd></div>
+      <div class="ends">Turn amp off <kbd>Shift + G</kbd></div>
+      <div class="ends">Metronome settings <kbd>M</kbd></div>
+      <div class="ends">Start or stop the beat <kbd>Shift + M</kbd></div>
+      <div class="ends">Your progress <kbd>P</kbd></div>
+      <div class="ends">Open audio setup <kbd>A</kbd></div>
+      <div class="ends">Close dialog or stop audio <kbd>Esc</kbd></div>
+      <div class="ends">Keyboard shortcuts <kbd>?</kbd></div>
+    </div>
+  </dialog>
+</body>
+</html>

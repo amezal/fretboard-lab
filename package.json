@@ -1,0 +1,13 @@
+{
+  "name": "fretboard-lab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bash scripts/build.sh",
+    "start": "node scripts/serve.js",
+    "stop": "node scripts/serve.js --stop",
+    "pretest": "npm run build && rustc --test --edition=2021 core/lib.rs -o .cache/core-test && .cache/core-test",
+    "test": "node --test tests/*.test.js && node tests/measure.js",
+    "measure": "node tests/measure.js"
+  }
+}

@@ -1,0 +1,74 @@
+#progressButton { color:var(--muted); font-size:14px; height:38px; gap:7px }
+#progressButton:hover, #returnFree, .mastered { color:var(--mint) }
+#progressButton.unsaved::after { content:'!'; color:var(--gold) }
+#nextLink { color:var(--mint); font-size:14px; font-weight:600 }
+#nextLink:hover { text-decoration:underline }
+#returnFree { font-size:14px; white-space:nowrap }
+#sessionSummary { color:var(--muted); font-size:14px; margin-top:9px }
+#progressDialog { width:min(735px,95vw); padding:24px 28px; font-variant-numeric:tabular-nums; scrollbar-width:thin }
+#progressDialog .dialogTop { margin-bottom:14px }
+#progressDialog h3, #progressDialog h4 { margin:0 }
+#progressDialog h3 { font:650 19px var(--display); letter-spacing:-.55px }
+#progressDialog h4 { font-size:13px; font-weight:550; color:var(--muted) }
+#progressDialog p { font-size:13px }
+#progressDialog #storageWarning { color:var(--gold); margin-bottom:12px }
+#suggestion { display:flex; justify-content:space-between; align-items:center; gap:16px; background:#213830; padding:16px 18px; border-radius:13px }
+#suggestion small { display:block; color:var(--mint); margin-bottom:3px; font-weight:600 }
+#suggestion p { color:#bccfc9; margin-top:4px }
+#suggestion svg { width:17px }
+.scope { margin:18px 0 7px; gap:10px }
+#sources { background:var(--base); padding:4px; display:flex; border-radius:10px }
+#sources button { border-radius:7px; font-size:13px; font-weight:550; padding:7px 17px; color:var(--muted) }
+#sources button[aria-pressed=true] { background:#33413e; color:var(--mint) }
+.skillRow { display:grid; grid-template-columns:1.8fr repeat(4,1fr) 1.1fr; gap:4px; text-align:center; width:100%; align-items:center; font-size:14px; font-weight:500; padding:10px 12px; border-radius:8px }
+.skillRow b { font-weight:600 }
+.skillRow :first-child { text-align:left }
+.skillRow :last-child { text-align:right }
+.skillRow.labels { color:var(--muted); font-size:12px; padding-block:6px }
+button.skillRow:hover { background:#232a2a }
+.skillRow[aria-pressed=true] { background:#293735; color:var(--mint) }
+#detail { margin:13px 0 15px; background:#141819; padding:16px; border-radius:12px }
+#detail > div:first-child { display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:14px }
+.breakdown { display:grid; grid-template-columns: .9fr 1fr; gap:23px }
+#coverage { display:grid; grid-template-columns:repeat(6,1fr); gap:5px; margin:9px 0 }
+#coverage span { text-align:center; font-size:13px; background:#252b2c; color:#a4aeae; border-radius:5px; padding:4px 0 }
+#coverage .hit { color:#132d24; font-weight:700; background:var(--mint) }
+#trend { display:flex; align-items:center; gap:5px; min-height:90px; font-size:13px; color:var(--muted) }
+#trend > div { flex:1; max-width:60px; text-align:center }
+#trend b { color:var(--ink); font-size:12px; font-weight:550 }
+#trend > div > div { margin:5px auto; display:flex; align-items:flex-end; height:41px; width:56%; max-width:30px; background:#2c3334; border-radius:4px; overflow:hidden }
+#trend i { display:block; width:100%; background:var(--mint); border-radius:4px }
+#trend small { white-space:nowrap; font-size:11px }
+#rule b { color:var(--ink) }
+#scoring { margin-top:8px }
+#scoring summary { cursor:pointer; color:var(--mint); font-size:13px; font-weight:600 }
+#scoring p { margin-top:8px }
+@media(max-width:1120px) {
+  #progressButton span { display:none }
+  #progressButton { width:32px }
+  .tools { gap:8px }
+  #sessionSummary { max-width:45ch }
+  .progress:has(#returnFree:not([hidden])) #segments { display:none }
+}
+@media(max-width:810px) {
+  .foot { flex-wrap:wrap; row-gap:16px }
+  #nextLink { order:-1; width:100% }
+  #progressDialog { padding:18px }
+}
+@media(max-width:620px) {
+  #progressDialog { padding:15px }
+  #suggestion { align-items:stretch; flex-direction:column; gap:12px; padding:12px }
+  .scope p { display:none }
+  #sources,#sources button { flex:1 }
+  .skillRow { grid-template-columns:1.6fr 1fr 1fr .82fr .94fr 1.12fr; padding:11px 3px; gap:1px; font-size:11px }
+  .skillRow.labels { font-size:11px }
+  .breakdown { grid-template-columns:1fr; gap:12px }
+  #detail { padding:12px }
+  #detail p { font-size:12px }
+  #progressDialog h3 { font-size:17px }
+}
+@media(max-width:395px) {
+  #progressButton,#keys { width:27px }
+  .tools { gap:3px }
+  .brand { font-size:18px; gap:6px }
+}
