@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="./progress.css">
   <link rel="stylesheet" href="./tools.css">
   <link rel="stylesheet" href="./pickers.css">
+  <link rel="stylesheet" href="./sound.css">
   <script type="module" src="./app.js"></script>
 </head>
 <body>
@@ -90,6 +91,18 @@
       </div>
     </section>
     <section class="sound" aria-label="Input">
+      <div class="patch">
+        <div class="source">
+          <label for="source">Guitar input</label>
+          <select id="source"><option value="">Browser · System input</option></select>
+        </div>
+        <div class="destination"><small id="engineName">Browser audio</small><b id="signalPath"></b></div>
+        <div class="transport">
+          <button class="primary listen" id="listen"></button>
+          <button class="primary" id="playAmp"></button>
+        </div>
+      </div>
+      <div class="readings">
       <div class="feedback">
         <button id="devices" class="device" title="Audio input and calibration" aria-label="Audio input and calibration"><i data-icon="wave"></i></button>
         <div><strong id="status"></strong><p id="message" role="status"></p></div>
@@ -98,10 +111,10 @@
         <div class="pitch"><small>Detected</small><strong id="pitch">—</strong><span id="cents"></span></div>
         <div class="level"><small>Input level</small><div class="meter" id="level"></div></div>
       </div>
-      <button class="primary listen" id="listen"></button>
+      <button id="audioSettings"><i data-icon="sliders"></i>Audio setup</button>
+      </div>
     </section>
     <div class="foot">
-      <button id="audioSettings"><i data-icon="sliders"></i>Audio setup <b id="routeText"></b></button>
       <button id="nextLink"></button>
       <span><i data-icon="shield"></i>Audio stays on this device</span>
     </div>
@@ -222,7 +235,7 @@
       <p id="ampHelp" role="status"></p>
       <button id="ampToggle" class="primary" disabled></button>
       <button id="ampListen" class="primary listen"></button>
-      <p class="ampTip">Use wired headphones on your interface. Set it as your system output and start with the volume low.</p>
+      <p class="ampTip">Keep your speakers low at first. If you hear the guitar twice, turn off direct monitoring on the interface.</p>
     </div>
   </dialog>
   <dialog id="metroDialog" aria-labelledby="metroHeading">
@@ -255,18 +268,27 @@
     <div class="dialogTop"><h2 id="audioHeading">Audio setup</h2><button data-close aria-label="Close" class="square"><i data-icon="close"></i></button></div>
     <div class="stack">
       <label for="device">Input device</label>
-      <select id="device"><option value="">System default</option></select>
-      <p id="deviceHelp">Pick your stereo interface. If names are hidden, select it in Chrome or Linux before starting.</p>
-      <label>Channel <select id="channel"></select></label>
+      <select id="device"><option value="">Browser · System input</option></select>
+      <label id="channelLine">Channel <select id="channel"></select></label>
+      <div id="outputLine" hidden><label for="outputDevice">Amp output</label><select id="outputDevice"><option value="">System output</option></select></div>
+      <label id="bufferLine" hidden>Audio block <select id="period">
+        <option value="64">64 · Fastest</option><option selected value="128">128 · Balanced</option><option value="256">256 · Safer</option>
+      </select></label>
+      <p id="deviceHelp"></p>
+      <p id="routingHelp"></p>
       <div class="ends"><span>Input level</span><output id="db">— dB</output></div>
       <div class="meter" id="bigLevel"></div>
+      <details id="calibration"><summary>Adjust sensitivity</summary>
       <label for="threshold">Sensitivity <output id="thresholdText"></output></label>
       <input type="range" min="24" max="72" id="threshold">
       <p id="calibrationHelp">With listening on, mute the strings and keep quiet for 2 seconds. Move right to hear softer notes.</p>
       <button id="calibrate" class="outline" disabled>Calibrate quiet level</button>
+      </details>
       <div id="audioState" role="status"></div>
-      <button class="primary listen" id="dialogListen"></button>
-      <p>Changing input stops listening and turns off the amp. To hear your guitar on channel 2, close this panel and press G. Audio stays on this device.</p>
+      <div class="transport">
+        <button class="primary listen" id="dialogListen"></button>
+        <button class="primary" id="dialogAmp"></button>
+      </div>
     </div>
   </dialog>
   <dialog id="keyDialog" aria-labelledby="keyHeading">

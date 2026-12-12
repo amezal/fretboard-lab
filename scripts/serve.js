@@ -1,3 +1,4 @@
+import { localAudio } from './linux.js'
 import { createServer } from 'node:http'
 import { existsSync, mkdirSync, readFileSync, readlinkSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -40,6 +41,7 @@ createServer((req, res) => {
   res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'")
   res.setHeader('Cache-Control', 'no-store')
   res.setHeader('Permissions-Policy', 'microphone=(self), camera=()')
+  if (path.startsWith('/usb/')) return localAudio(req,res,port).catch(() => res.writeHead(400).end())
   if (['GET', 'HEAD'].includes(req.method) && /^(fonts\/)?[\w.-]+$/.test(file)
       && ['localhost', '127.0.0.1'].includes(req.headers.host?.split(':')[0])) {
     const type = types[file.split('.').pop()]

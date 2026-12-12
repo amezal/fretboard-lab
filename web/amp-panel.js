@@ -70,16 +70,17 @@ export function ampPanel(input, setup) {
     $('ampInput').textContent = (live ? 'Listening · ' : '') + 'Channel ' + (input.channel + 1)
     $('ampHelp').textContent = failure ||
       (!direct ? 'Choose channel 2 for direct guitar in Audio setup. The mic cannot use the amp.' :
-       !active ? 'Start listening on your guitar interface. Then turn on the amp to hear yourself.' :
-       !live ? 'Waiting for input permission…' :
+       !active ? 'Choose your guitar interface in Audio setup. Channel 2 feeds both speakers.' :
+       !live ? (input.linux ? 'Opening your USB interface…' : 'Waiting for permission…') :
        !input.ampReady ? 'Waiting for a live stereo signal. Check your interface and mute settings.' :
        on ? 'Close this panel to practice. Shift+G turns off the amp and keeps listening.' :
-       'Check that your guitar is on channel 2. Only that channel will play through your system output.')
+       'Only channel 2 will play through the selected output.')
     power.disabled = !input.ampReady && !on
     power.hidden = !direct || !live
     power.classList.toggle('stop', on)
     power.innerHTML = icon('power') + (on ? 'Turn amp off' : 'Turn amp on')
     $('ampListen').hidden = !active && !direct
+    if (!active && direct) $('ampListen').innerHTML = $('device').value ? icon('amp') + 'Play with amp' : icon('jack') + 'Connect guitar'
   }
   power.onclick = () => {
     if (input.amp) return input.stopAmp()
@@ -92,5 +93,5 @@ export function ampPanel(input, setup) {
   }
   $('muteAmp').onclick = () => input.stopAmp()
   $('ampSetup').onclick = setup
-  return { refresh }
+  return { refresh, settings }
 }

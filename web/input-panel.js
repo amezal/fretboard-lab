@@ -1,3 +1,4 @@
+import { linuxRoutes } from './linux.js'
 import { AudioInput, guitarChannel } from './audio.js'
 import { ampPanel } from './amp-panel.js'
 import { label } from './music.js'
@@ -6,22 +7,72 @@ import { icon } from './icons.js'
 const $ = id => document.getElementById(id)
 const meters = [$('level'), $('bigLevel')]
 const calm = $('calibrationHelp').textContent
-const deviceIntro = $('deviceHelp').textContent
+const supportsOutput = typeof globalThis.AudioContext?.prototype.setSinkId === 'function'
 
 export function inputPanel(onNote, onSource, tuner) {
   let lastSound, lastPitch, lastWarning = 0, lastHit = 0, lastFrame = 0
   let calibration = null, failure = '', channelCount = 0
-  const input = new AudioInput(frame, state, () => amp.refresh())
+  const input = new AudioInput(frame, state, () => { amp.refresh(); routeInfo() })
   const amp = ampPanel(input, setup)
   let idleTimer, waiting, resumeAfter = 0
   const live = () => input.state === 'live'
   const active = () => input.state !== 'off'
   const track = () => input.stream?.getAudioTracks()[0]
   const deviceKey = 'lab.guitarDevice.v1'
+  const outputKey = 'lab.guitarOutput.v1'
+  let routes = [], version = 0, savedDevice, savedOutput = '', initialized = false, closeOnReady = false
   try {
-    const saved = localStorage.getItem(deviceKey)
-    if (saved) $('device').add(new Option('Saved interface', saved, true, true))
-  } catch { /* Let the user select a device without storage. */ }
+    savedDevice = localStorage.getItem(deviceKey)
+    savedOutput = localStorage.getItem(outputKey) || ''
+    const size = localStorage.getItem('lab.block')
+    if (['64','128','256'].includes(size)) $('period').value = size
+  } catch { /* Optional device preferences. */ }
+  const route = () => routes.find(r => 'linux:' + r.key === $('device').value)
+  const isLinux = () => $('device').value.startsWith('linux:')
+  const output = () => supportsOutput && !isLinux() ? $('outputDevice').value : ''
+  const clock = () => input.ctx?.currentTime ?? performance.now()/1000
+  const displayName = r => ({pipewire:'Linux shared',exclusive:'Exclusive USB',simulation:'Test signal'})[r.engine]
+  function routeInfo() {
+    const r = route()
+    const native = isLinux()
+    const channel = input.channel + 1
+    const direct = input.channel === guitarChannel
+    $('engineName').textContent = native ? 'Interface output' : 'Browser output'
+    $('channelLine').hidden = native
+    $('outputLine').hidden = native || !supportsOutput || !direct
+    $('bufferLine').hidden = !native
+    const out = native ? 'USB speakers' : $('outputDevice').selectedOptions[0]?.text || 'System output'
+    $('signalPath').textContent = 'Ch ' + channel + ' → ' + (direct ? out : 'Listen only')
+    $('signalPath').title = $('signalPath').textContent
+    $('routingHelp').textContent = native ?
+      (r?.engine === 'exclusive' ? 'Uses the interface alone. If busy, choose Linux shared. ' : 'Shares your interface with other apps. ') +
+      'Only input 2 plays through both USB speakers. Try 64 for less delay or 256 if the sound breaks up.' :
+      !direct ? 'Microphone mode uses note detection only. The amp stays off.' :
+      'Choose the same USB interface for input and output. Browser audio can have extra delay.' +
+      (supportsOutput ? '' : ' Set the output in your system settings.')
+    if (!active()) $('deviceHelp').textContent = native ? '48 kHz · Input 2 → USB left and right' :
+      $('device').value ? 'Check the output and start with the volume low.' :
+      'Use Connect guitar to allow access. Check the input name before turning on the amp.'
+    for (const id of ['source','device','outputDevice','period']) {
+      const disabled = id === 'period' ? active() : input.state === 'request'
+      if ($(id).disabled !== disabled) $(id).disabled = disabled
+    }
+    const chooseFirst = !active() && direct && !$('device').value
+    if (!active() && direct) $('ampListen').innerHTML = chooseFirst ? icon('jack') + 'Connect guitar' : icon('amp') + 'Play with amp'
+    for (const id of ['playAmp','dialogAmp']) {
+      const button = $(id)
+      button.hidden = !direct || input.state === 'request'
+      button.disabled = live() && !input.ampReady
+      button.innerHTML = chooseFirst ? icon('jack') + 'Connect guitar' :
+        icon(input.amp ? 'power' : 'amp') + (input.amp ? 'Mute amp' : live() ? 'Turn amp on' : 'Play with amp')
+      button.classList.toggle('playing',!!input.amp)
+    }
+    for (const id of ['listen','dialogListen']) {
+      $(id).hidden = chooseFirst
+      $(id).classList.toggle('quiet',direct && !active())
+      if (direct && !active()) $(id).textContent = 'Listen only'
+    }
+  }
 
   function channels(count = 2) {
     const n = Math.max(count, 2, input.channel + 1)
@@ -29,7 +80,7 @@ export function inputPanel(onNote, onSource, tuner) {
       new Option(i === 1 ? '2 · Direct guitar' : i === 0 ? '1 · Mic / mono' : 'Channel ' + (i+1), i)))
     $('channel').value = input.channel
     $('channel').disabled = input.state === 'request'
-    $('routeText').textContent = 'Ch ' + (input.channel + 1)
+    routeInfo()
   }
 
   const message = text => {
@@ -39,27 +90,43 @@ export function inputPanel(onNote, onSource, tuner) {
     if ($('tunerDialog').open && (active() || failure)) $('tunerMessage').textContent = line
   }
   const idle = () => message(failure || (live() ? 'Play one note, then mute the string.' :
-    active() ? 'Allow microphone access in your browser.' : 'Click a fret or use arrow keys and Enter.'))
+    active() ? (input.linux ? 'Opening USB input 2 and both speaker outputs…' : 'Allow microphone access in your browser.') :
+    input.channel !== guitarChannel ? 'Listen only tracks pitch. The amp is off for this channel.' :
+    isLinux() ? 'Start with your speakers low. Play with amp uses input 2 only.' :
+    $('device').value ? 'Play with amp sends channel 2 to your selected output. Start with low volume.' :
+    'Connect guitar to check your input, or click a fret to practice silently.'))
 
   async function devices() {
-    try {
-      const list = await navigator.mediaDevices.enumerateDevices()
-      const selected = $('device').value
-      const devices = list.filter(d => d.kind === 'audioinput' && d.deviceId)
-      const options = [new Option('System default', ''), ...devices.map((d, i) =>
-        new Option(d.label || 'Input ' + (i + 1), d.deviceId))]
-      if (selected && !devices.some(d => d.deviceId === selected)) {
-        options.push(new Option('Disconnected input', selected))
-      }
-      $('device').replaceChildren(...options)
-      $('device').value = selected
-      const id = track()?.getSettings().deviceId
-      if (live() && id && !devices.some(d => d.deviceId === id)) {
-        input.stop('Input disconnected. Reconnect it and press Start listening.')
-      }
-    } catch {
-      $('deviceHelp').textContent = 'Device list unavailable. Try the system default in Chrome.'
+    const request = ++version
+    const [list, available] = await Promise.all([
+      navigator.mediaDevices?.enumerateDevices().catch(() => []) ?? [], linuxRoutes()
+    ])
+    if (request !== version) return
+    routes = available
+    const inputs = list.filter(d => d.kind === 'audioinput' && d.deviceId)
+    const outputs = list.filter(d => d.kind === 'audiooutput' && d.deviceId)
+    const native = routes.map(r => [ 'linux:' + r.key, displayName(r) + ' · ' + r.label ])
+    const shared = native.filter((_, i) => routes[i].engine !== 'exclusive')
+    const preferred = shared.length === 1 ? shared[0][0] : ''
+    const selected = initialized || active() ? $('device').value : savedDevice ?? preferred
+    const sink = savedOutput
+    initialized = true
+    const system = track()?.label ? 'Browser · ' + track().label : 'Browser · System input'
+    const options = [...native, ['', system], ...inputs.map((d,i) =>
+      [d.deviceId, 'Browser · ' + (d.label || 'Input ' + (i+1))])]
+    if (!options.some(([v]) => v === selected)) options.push([selected,'Saved input · check connection'])
+    for (const id of ['source','device']) {
+      $(id).replaceChildren(...options.map(([v,text]) => new Option(text,v,false,selected === v)))
     }
+    const speakers = [['','System output'], ...outputs.map((d,i) => [d.deviceId,d.label || 'Output '+(i+1)])]
+    if (sink && !speakers.some(([v]) => v === sink)) speakers.push([sink,'Saved output · check connection'])
+    $('outputDevice').replaceChildren(...speakers.map(([v,text]) => new Option(text,v,false,sink === v)))
+    const id = track()?.getSettings().deviceId
+    if (live() && id && list.length && !inputs.some(d => d.deviceId === id)) {
+      return input.stop('Input disconnected. Reconnect it and start again.')
+    }
+    routeInfo()
+    if (!active()) idle()
   }
 
   function level(value) {
@@ -85,6 +152,7 @@ export function inputPanel(onNote, onSource, tuner) {
     waiting = active()
     onSource(waiting ? 'pending' : 'manual')
     failure = error
+    if (!active()) closeOnReady = false
     resumeAfter = 0
     $('listen').disabled = !active() && !$('again').hidden
     channelCount = 0
@@ -92,22 +160,22 @@ export function inputPanel(onNote, onSource, tuner) {
     lastHit = lastWarning = 0
     lastFrame = lastSound = lastPitch = performance.now()
     $('calibrationHelp').textContent = calm
-    $('deviceHelp').textContent = track()?.label ? 'Using ' + track().label : deviceIntro
+    $('deviceHelp').textContent = track()?.label ? 'Using ' + track().label : ''
     channels()
     amp.refresh(failure)
     tuner.state(active(), live(), input.channel, failure)
     $('calibrate').disabled = !live()
-    $('device').disabled = input.state === 'request'
     document.body.classList.toggle('live', live())
-    $('status').textContent = live() ? 'Listening · Ch ' + (input.channel + 1) : active() ? 'Waiting for permission' : 'Manual mode'
+    $('status').textContent = live() ? 'Listening · Ch ' + (input.channel + 1) : active() ? (input.linux ? 'Opening USB' : 'Waiting for permission') : 'Manual mode'
     $('message').className = failure ? 'warn' : ''
     for (const button of document.querySelectorAll('.listen')) {
       button.innerHTML = active() ? icon('stop') + (live() ? 'Stop listening' : 'Cancel') : icon(input.channel === guitarChannel ? 'jack' : 'mic') + 'Start listening'
       button.classList.toggle('stop', active())
     }
+    routeInfo()
     resetPitch()
     idle()
-    if (live()) devices()
+    if (live() && !input.linux) devices()
   }
   function warn(text) {
     lastWarning = performance.now()
@@ -117,11 +185,18 @@ export function inputPanel(onNote, onSource, tuner) {
 
   function frame(f) {
     const now = lastFrame = performance.now()
-    if (live() && f.count !== channelCount) {
+    if (live() && (f.count !== channelCount || (input.linux && input.linux.frames !== f.frames))) {
+      if (input.linux) input.linux.frames = f.frames
       channelCount = f.count
       channels(f.count)
-      $('deviceHelp').textContent = (track()?.label || 'System input') + ' · ' + input.ctx.sampleRate + ' Hz · ' +
-        (f.count === 1 ? 'Mono' : f.count + ' channels')
+      const outputMs = input.ctx?.outputLatency
+      $('deviceHelp').textContent = input.linux ?
+        '48 kHz · ' + f.frames + ' frames · ' + (f.frames / 48).toFixed(1) + ' ms per block, plus hardware delay' :
+        (track()?.label || 'System input') + ' · ' + input.ctx.sampleRate + ' Hz · ' +
+        (f.count === 1 ? 'Mono' : f.count + ' channels') +
+        (outputMs > 0 ? ' · Output estimate ' + Math.round(outputMs*1000) + ' ms' : '')
+      if (closeOnReady && input.amp && $('audioDialog').open) $('audioDialog').close()
+      closeOnReady = false
     }
     level(f.level)
     if (calibration) {
@@ -144,7 +219,7 @@ export function inputPanel(onNote, onSource, tuner) {
     }
     if (live() && waiting) {
       waiting = false
-      onSource('live')
+      onSource(input.linux && route()?.engine === 'simulation' ? 'manual' : 'live')
     }
     if (!track()?.muted) tuner.frame(f)
     if (live() && f.level > input.threshold) lastSound = now
@@ -175,6 +250,7 @@ export function inputPanel(onNote, onSource, tuner) {
   for (const meter of meters) meter.innerHTML = '<i></i>'.repeat(meter.id === 'level' ? 20 : 45)
   sensitivity(input.threshold)
   state()
+  devices()
   setInterval(() => {
     const now = performance.now()
     if (lastPitch && now - lastPitch > (live() ? 600 : 1700)) {
@@ -188,14 +264,27 @@ export function inputPanel(onNote, onSource, tuner) {
       idle()
     }
   }, 150)
+  function remember(key, value) {
+    try { localStorage.setItem(key,value) } catch { /* Optional. */ }
+  }
+  $('source').onchange = () => {
+    $('device').value = $('source').value
+    $('device').dispatchEvent(new Event('change'))
+  }
   $('device').onchange = () => {
+    initialized = true
     input.setChannel(guitarChannel)
     input.stop()
-    try {
-      if ($('device').value) localStorage.setItem(deviceKey, $('device').value)
-      else localStorage.removeItem(deviceKey)
-    } catch { /* Device selection still works for the current page. */ }
+    remember(deviceKey,$('device').value)
+    devices()
   }
+  $('outputDevice').onchange = () => {
+    input.stop()
+    savedOutput = $('outputDevice').value
+    remember(outputKey,savedOutput)
+    routeInfo()
+  }
+  $('period').onchange = () => remember('lab.block',$('period').value)
   $('channel').onchange = () => {
     const next = Number($('channel').value)
     if (next === input.channel) return
@@ -210,16 +299,35 @@ export function inputPanel(onNote, onSource, tuner) {
     $('calibrate').disabled = true
     $('calibrationHelp').textContent = 'Measuring background for 2 seconds. Keep quiet…'
   }
+  function start(event, withAmp = false) {
+    const r = route()
+    if (isLinux() && !r) return warn('USB interface unavailable. Reconnect it and open Audio setup.')
+    if (r && r.engine !== 'simulation' && !event.isTrusted) return
+    if (input.state === 'request') return
+    // Never monitor an unknown default input without a second explicit click.
+    if (!r && !$('device').value) withAmp = false
+    input.start($('device').value, {
+      route:r, period:Number($('period').value), output:output(),
+      amp:withAmp ? amp.settings : null
+    })
+    closeOnReady = withAmp && event.currentTarget === $('dialogAmp')
+  }
+  function playWithAmp(event) {
+    if (input.amp) return input.stopAmp()
+    if (live()) return $('ampToggle').click()
+    start(event,true)
+  }
+  $('playAmp').onclick = $('dialogAmp').onclick = playWithAmp
   for (const button of document.querySelectorAll('.listen')) {
-    button.onclick = () => active() ? input.stop() : input.start($('device').value)
+    button.onclick = event => active() ? input.stop() : start(event, button.id === 'ampListen')
   }
   navigator.mediaDevices?.addEventListener('devicechange', () => {
     // A headphone unplug can redirect the system output to speakers.
-    if (input.amp) {
+    if (input.amp && !input.linux) {
       input.stopAmp()
       warn('Audio devices changed. Check your output before turning the amp back on.')
     }
-    if (live() || $('audioDialog').open) devices()
+    devices()
   })
   window.addEventListener('pagehide', () => input.stop())
   function setup() {
@@ -234,7 +342,7 @@ export function inputPanel(onNote, onSource, tuner) {
   return {
     setup, live,
     // Discard any analysis window still containing the last tuning pluck.
-    resumeScoring: () => { if (live()) resumeAfter = input.ctx.currentTime + .09 },
+    resumeScoring: () => { if (live()) resumeAfter = clock() + .09 },
     stop: () => input.stop(),
     clear: () => { if (!active() && input.ctx) input.stop() },
     play: midi => {

@@ -155,12 +155,16 @@
     const trial = history().at(-1).trials
     check(trial.length === 2 && trial[0].helpedFirst && trial.every(t => t.source === 'manual'),
       'Manual and hinted trials tagged separately')
-    click('listen')
+    // Never invoke a local hardware driver, even when a Linux route exists.
+    change('source','')
+    check($('device').value === '', 'Main input picker selects browser path')
+    click('playAmp')
     await until(() => notice('denied') && $('status').textContent === 'Manual mode', 'Rejected permission')
     denied = false
     click('audioSettings')
-    await until(() => $('device').options.length === 2, 'Fake device visible')
-    change('device', 'fake')
+    await until(() => [...$('device').options].some(opt => opt.value === 'fake'), 'Fake device visible')
+    change('source', 'fake')
+    check($('device').value === 'fake', 'Main and setup pickers stay in sync')
     check($('channel').value === '1' && $('channel').selectedOptions[0].text.includes('Direct'), 'Channel 2 before Start')
     mono = true
     click('dialogListen')
@@ -243,8 +247,10 @@
     change('channel', 1)
     $('audioDialog').close()
     close()
-    click('listen')
-    await until(() => $('deviceHelp').textContent.includes('2 channels'), 'Return to guitar')
+    click('playAmp')
+    await until(() => $('deviceHelp').textContent.includes('2 channels') && $('ampState').textContent==='On', 'One-click guitar and amp')
+    click('playAmp')
+    check($('ampState').textContent === 'Off' && document.body.classList.contains('live'), 'Main amp mute keeps detection active')
     click('listen')
     check(stream.getTracks()[0].readyState === 'ended', 'Stop released track')
     click('tunerButton')

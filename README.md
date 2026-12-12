@@ -18,15 +18,30 @@ The 29 choices cover all seven modes of major, harmonic minor and melodic minor,
 
 ## Direct guitar, amp, tuner and metronome
 
-**Press A and select your USB interface.** Channel 2 is the default for both practice and tuning. If Chrome hides names, select the stereo interface in Linux or Chrome before granting audio permission. The app remembers your selected device locally. It asks for stereo and reads only the second channel. If Chrome sends only mono, listening stops. Check the stereo input profile in Linux. The browser cannot undo a mix made by the interface or Linux.
+Choose your interface under **Guitar input**. Start with the speaker volume low. **Play with amp** starts input 2 and sends the guitar to both speakers. **Listen only** tracks notes silently. **Mute amp** keeps scoring. **Stop listening** releases the device. Audio always starts off.
 
-Press **Start listening**, mute your strings and calibrate for 2 seconds. Close Audio setup to score. Play one note and mute it before the next. The red dot means input is active. Stop listening, Esc on the main screen or finishing a session releases it. Changing device or channel stops capture. Channel 1 is only for an explicit mic choice. Reloading or changing devices returns to channel 2. Audio stays in memory while playing.
+- **Linux shared** is the first choice on localhost for a supported USB interface. PipeWire, the Linux sound service, runs the amp alongside other apps. No browser audio buffering is involved in the guitar sound.
+- **Exclusive USB** asks Linux for the input and output directly. This can work when both are free. If busy, use Linux shared or close other audio apps first. The app never stops other programs. The metronome uses the browser’s system output and may be unavailable on an exclusive device.
+- **Browser** is available everywhere, including GitHub Pages. If device names are hidden, press **Connect guitar** to allow input. Confirm the interface and turn the amp on. Press **A** to pick the amp output where supported. If it is missing, choose the USB interface in your system settings. The browser cannot reserve a sound card. It must receive separate stereo channels for input 2. Never play back a microphone mix through the speakers.
 
-- **G** opens the guitar amp. Select a stereo guitar interface, use wired headphones on that interface and set it as the system output. Start low and disable hardware direct monitoring if you hear two copies. Press **Start listening**, then **Turn amp on**. Choose Clean, Edge or Crunch. Drive adds grit, Tone changes brightness and Volume sets playback level. Drag a knob or use its slider. Keep the panel open to play freely or close it to score. **Shift+G** turns off the amp during practice. Listening and the metronome can continue.
-- Only input 2 can reach the amp. Verify your routing first. A stereo device may send a mic mix on both channels. Stopping input, changing channels, losing the device or finishing a drill turns the amp off. Reconnection never starts playback.
+**A** opens Audio setup. For Linux, start with 128 frames. Try 64 for less delay or 256 for fewer audio dropouts. Stop listening before changing block size. The app shows the actual block size during playback. A block is one small group of samples. Its duration is only part of the total delay. For a room mic use Browser and explicitly select channel 1. The amp stays disabled on that channel.
+
+**G** opens the amp. Pick Clean, Edge or Crunch. Drive adds grit, Tone changes brightness and Volume sets level. Close the panel to score. **Shift+G** mutes the amp. If you hear two copies, turn off hardware direct monitoring. The red dot means live input. Esc on the main screen, finishing a session or changing inputs stops capture. Reconnection never starts playback.
 
 - **T** opens the tuner. Use Auto or pick an open string for the current tuning. A4 is 440 Hz. Green means within 5 cents of the target. A cent is one hundredth of a semitone. Scoring pauses while tuning. Closing the tuner stops input started there and keeps an existing practice input running. Try test signal uses a silent, generated note.
-- **M** opens the metronome. Tap the tempo or choose 30–240 beats per minute. Pick 1–8 beats per bar, accent the first beat or set volume to zero for a visual pulse. **Shift+M** toggles the click while practicing. Settings stay in this browser. The beat always starts off. The click and the amp both use your system output.
+- **M** opens the metronome. Tap the tempo or choose 30–240 beats per minute. Pick 1–8 beats per bar, accent the first beat or set volume to zero for a visual pulse. **Shift+M** toggles the click while practicing. Settings stay in this browser. The beat always starts off.
+
+### Optional Linux audio build
+
+Run `npm run build:linux` in this folder and refresh localhost. This needs Rust, a C compiler and ALSA development headers. For Linux shared, also provide PipeWire development headers, `pw-link` and `pw-dump`. On Ubuntu with those PipeWire commands already installed, these commands can supply the missing PipeWire headers inside the project.
+
+```sh
+mkdir -p .cache/pw-dev
+(cd .cache/pw-dev && apt-get download libpipewire-0.3-dev libspa-0.2-dev && for f in *.deb; do dpkg-deb -x "$f" .; done)
+npm run build:linux
+```
+
+This path targets a stereo USB interface at 48 kHz. Exclusive mode currently requires 16-bit samples. The Linux helper starts only when you start input. It handles sound locally and sends note measurements to the localhost page. Closing the page breaks the connection and stops the helper. No sound samples go to the server or GitHub. The optional helper is unavailable on the hosted site.
 
 ## What to practice next
 
@@ -52,8 +67,8 @@ Before starting, use E standard. In Interval, choose C and only Perfect 5th. Tha
 
 | Time | Try | Pass |
 | --- | --- | --- |
-| 0:00–0:30 | Select the USB interface, leave channel 2 selected and start. Calibrate for 2 seconds with strings muted. Pluck low E. | Red dot, moving meter, E2 near 0 cents. No point. |
-| 0:30–1:00 | With headphones, open G and turn on Clean. Close the panel. Open T, play G and low E, then close it. | Hear one centered guitar. Check the delay by feel. G3 and E2 appear with no points while tuning. |
+| 0:00–0:30 | Select Linux shared or your browser USB input. Start at low volume with Play with amp. Pluck low E. | Red dot, moving meter, E2 near 0 cents. No point. |
+| 0:30–1:00 | With the interface speakers low, use G to pick Clean. Close the panel. Open T, play G and low E, then close it. | Hear one centered guitar. Check the delay by feel. G3 and E2 appear with no points while tuning. |
 | 1:00–1:30 | Set 80 BPM with M. Start the beat and close the panel. Play G, hold, mute and play G again. Stop with Shift+M. | Two points. No extra point from the click or ringing string. Shift+G mutes the guitar while the meter keeps moving. |
 | 1:30–2:00 | Unplug, reconnect and restart. Check the selected channel. Stop listening. | Loss is visible. Only channel 2 is used on restart. Amp stays off after reconnect. Stop clears both input indicators. |
 
@@ -63,7 +78,7 @@ If a check fails, note the device, channel, browser, expected note, displayed no
 
 ## Publishing
 
-Each push to `main` runs [the Pages workflow](.github/workflows/pages.yml). It compiles the Rust detector into `web/pitch.wasm`, runs the automated tests and publishes the contents of `web/` over HTTPS. Browser and hardware checks run separately. The site uses relative paths, so it can live under `/fretboard-lab/`. There is no application server or database.
+Each push to `main` runs [the Pages workflow](.github/workflows/pages.yml). It compiles the Rust detector into `web/pitch.wasm`, runs the automated tests and publishes the contents of `web/` over HTTPS. Browser and hardware checks run separately. The site uses relative paths, so it can live under `/fretboard-lab/`. The hosted version is static and needs no application server or database.
 
 To host a copy elsewhere, run `npm run build` and serve the contents of `web/` together. Use HTTPS for audio input and serve `.wasm` as `application/wasm`. Opening the HTML file directly skips the web server and will not load all the modules.
 

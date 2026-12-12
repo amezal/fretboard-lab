@@ -1,5 +1,6 @@
 import { pluck } from './pluck.js'
 import { createAmp } from './amp.js'
+import { LinuxInput } from './linux.js'
 
 const errors = {
   NotAllowedError: 'Mic access denied. Allow it in site settings or use the fretboard.',
@@ -41,6 +42,7 @@ export class AudioInput {
   }
 
   get ampReady() {
+    if (this.linux) return this.state === 'live' && this.channel === guitarChannel && this.count === 2
     const track = this.stream?.getAudioTracks()[0]
     return this.state === 'live' && this.channel === guitarChannel && this.count > guitarChannel &&
       track?.readyState === 'live' && !track.muted && !!this.source
@@ -48,7 +50,7 @@ export class AudioInput {
 
   startAmp(settings) {
     if (!this.ampReady || this.amp) return
-    this.amp = createAmp(this.source, settings)
+    this.amp = this.linux ? this.linux.amp(settings) : createAmp(this.source, settings)
     this.onAmpChange()
   }
 
@@ -63,6 +65,8 @@ export class AudioInput {
     this.generation++
     this.count = 0
     this.stopAmp()
+    this.linux?.stop()
+    this.linux = this.requestedAmp = null
     clearInterval(this.watch)
     this.stream?.getTracks().forEach(t => t.stop())
     this.worker?.terminate()
@@ -73,14 +77,38 @@ export class AudioInput {
     this.onState(message)
   }
 
-  async start(deviceId) {
+  async start(deviceId, { route, period, amp, output = '' } = {}) {
     this.stop()
     const token = this.generation
     this.state = 'request'
+    this.requestedAmp = this.channel === guitarChannel ? amp : null
+    if (route) {
+      if (this.channel !== guitarChannel) return this.stop('Linux USB audio requires channel 2.')
+      this.linux = new LinuxInput(this.threshold, frame => {
+        if (this.generation !== token) return
+        if (this.state === 'request') {
+          this.count = 2
+          this.state = 'live'
+          this.onState()
+          this.connectAmp()
+        }
+        this.onFrame(frame)
+      }, error => { if (this.generation === token) this.stop(error) })
+      this.onState()
+      return this.linux.start(route.key,period)
+    }
     this.onState()
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw Error('Audio needs a browser with microphone access on HTTPS or localhost.')
-      this.ctx = new AudioContext({ latencyHint: 'interactive' })
+      this.ctx = new AudioContext({ latencyHint: 0 })
+      if (output) {
+        try { await this.ctx.setSinkId(output) }
+        catch {
+          if (token === this.generation) this.stop('Output unavailable. Choose another output in Audio setup.')
+          return
+        }
+        if (token !== this.generation) return
+      }
       const stream = await navigator.mediaDevices.getUserMedia(constraints(deviceId, this.channel))
       if (token !== this.generation) {
         stream.getTracks().forEach(t => t.stop())
@@ -119,6 +147,12 @@ export class AudioInput {
     }
   }
 
+  connectAmp() {
+    const pending = this.requestedAmp
+    this.requestedAmp = null
+    if (pending && this.ampReady) this.startAmp(pending)
+  }
+
   async prepare(token) {
     const ctx = this.ctx
     await Promise.all([ctx.resume(), ctx.audioWorklet.addModule('./capture.js')])
@@ -147,6 +181,8 @@ export class AudioInput {
         this.lastPacket = performance.now()
         if (this.state === 'live' && this.count !== data.count) {
           this.count = data.count
+          try { this.connectAmp() }
+          catch { return this.stop('Could not start the amp. Check your audio output.') }
           this.onAmpChange()
         }
         this.onFrame(data)
@@ -164,6 +200,7 @@ export class AudioInput {
 
   setThreshold(value) {
     this.threshold = value
+    if (this.linux) this.linux.gate.threshold = value
     if (this.state === 'live') this.worker?.postMessage({ threshold: value })
   }
 

@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "bash scripts/build.sh",
+    "build:linux": "bash scripts/native.sh",
+    "test:linux": "bash tests/native.sh",
     "start": "node scripts/serve.js",
     "stop": "node scripts/serve.js --stop",
     "pretest": "npm run build && rustc --test --edition=2021 core/lib.rs -o .cache/core-test && .cache/core-test",
